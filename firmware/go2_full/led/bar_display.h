@@ -4,6 +4,7 @@
 #include <FastLED.h>
 
 #include "../build_config.h"
+#include "bar_siren.h"
 
 namespace go2 {
 
@@ -27,6 +28,10 @@ class BarDisplay {
   bool setDiagnosticGroup(int group1Based, uint32_t now);
   bool setDiagnosticPixel(int pixel1Based, uint32_t now);
   void clearDiagnostic();
+  // Jetson LED_EFFECT: a timed override above the HP display, below led-test.
+  // HP state keeps updating underneath and shows again when the siren ends.
+  void startSiren(uint16_t durationMs, uint32_t now);
+  bool stopSiren();
 
  private:
   CRGB leds_[HP_BAR_NUM_LEDS] = {};
@@ -55,6 +60,8 @@ class BarDisplay {
   uint8_t groupCount_ = HP_BAR_GROUP_COUNT;
   uint8_t colorOrder_ = 0;
   bool piezoDetectionEnabled_ = true;
+  BarSiren siren_;
+  uint32_t lastSirenStep_ = 0;
 
   float localFillRatio() const;
   bool remoteExpired(uint32_t now) const;
@@ -64,6 +71,7 @@ class BarDisplay {
   void renderPiezoDisabled(uint32_t now);
   void renderLocal(uint32_t now);
   void renderRemote(uint32_t now);
+  void renderSiren(uint32_t now);
   void renderBlank();
   void renderHpBar(float fillRatio, const CRGB& healthyColor, const CRGB& damagedColor);
   void setHpBarGroup(int group1Based, const CRGB& color);

@@ -8,6 +8,9 @@ constexpr uint32_t STARTUP_COLOR_MS = 2000;
 constexpr uint32_t STARTUP_LOADING_MS = 2 * STARTUP_COLOR_MS;
 constexpr uint32_t DIAGNOSTIC_TTL_MS = 10000;
 constexpr uint32_t PIEZO_DISABLED_FRAME_MS = 90;
+// Tuned on the robot: background red under the sweeping full-red band.
+const CRGB SIREN_BACKGROUND_COLOR(24, 0, 0);
+const CRGB SIREN_BAND_COLOR(255, 0, 0);
 
 int groupsForFill(float fillRatio, int groupCount) {
   return constrain((int)(fillRatio * groupCount + 0.5f), 0, groupCount);
@@ -33,6 +36,7 @@ void BarDisplay::tick(uint32_t now) {
 
   handleLocalFlashExpiry(now);
   handleRemoteExpiry(now);
+  if (siren_.expire(now)) dirty_ = true;
 
   // A bench wiring check must never hide a dead/zero-HP indication.
   if ((diagnosticGroup_ > 0 || diagnosticPixel_ > 0) &&
@@ -55,14 +59,16 @@ void BarDisplay::tick(uint32_t now) {
       startupLoading_ = false;
       dirty_ = true;
     }
-    if (localDown_) {
+    if (siren_.active()) {
+      renderSiren(now);
+    } else if (localDown_) {
       renderLocal(now);
     } else if (remoteActive_) {
       renderRemote(now);
     } else {
       renderLocal(now);
     }
-    if (!piezoDetectionEnabled_ && !localDown_ &&
+    if (!siren_.active() && !piezoDetectionEnabled_ && !localDown_ &&
         !(remoteActive_ && (remoteDown_ || remoteMode_ == "down" || remoteMode_ == "disabled"))) {
       renderPiezoDisabled(now);
     }
@@ -177,6 +183,18 @@ void BarDisplay::clearDiagnostic() {
   diagnosticPixel_ = 0;
   diagnosticExpiresMs_ = 0;
   dirty_ = true;
+}
+
+void BarDisplay::startSiren(uint16_t durationMs, uint32_t now) {
+  siren_.start(durationMs, now);
+  lastSirenStep_ = 0;
+  dirty_ = true;
+}
+
+bool BarDisplay::stopSiren() {
+  if (!siren_.stop()) return false;
+  dirty_ = true;
+  return true;
 }
 
 float BarDisplay::localFillRatio() const {
@@ -306,6 +324,21 @@ void BarDisplay::renderRemote(uint32_t now) {
   }
 
   renderHpBar(remoteFillRatio_, healthyColor, damagedColor);
+}
+
+void BarDisplay::renderSiren(uint32_t now) {
+  const uint32_t elapsed = siren_.elapsedMs(now);
+  const uint32_t step = elapsed / SIREN_STEP_MS;
+  if (step != lastSirenStep_) {
+    lastSirenStep_ = step;
+    dirty_ = true;
+  }
+  for (int i = 3 * groupCount_; i < HP_BAR_NUM_LEDS; ++i) leds_[i] = CRGB::Black;
+  const int bandStart = sirenBandStart(elapsed, groupCount_);
+  for (int column = 0; column < groupCount_; ++column) {
+    const bool inBand = column >= bandStart && column < bandStart + SIREN_BAND_COLUMNS;
+    setHpBarGroup(column + 1, inBand ? SIREN_BAND_COLOR : SIREN_BACKGROUND_COLOR);
+  }
 }
 
 void BarDisplay::renderBlank() {

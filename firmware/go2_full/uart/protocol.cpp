@@ -61,6 +61,7 @@ bool isKnownType(uint8_t value) {
     case MessageType::HitEvent:
     case MessageType::HpDamageGuard:
     case MessageType::HpMaxConfig:
+    case MessageType::LedEffect:
     case MessageType::Ack:
     case MessageType::Nack:
     case MessageType::DiagEcho:
@@ -186,6 +187,17 @@ bool isPayloadValid(const Frame& frame) {
              (frame.payload[2] != 0 || frame.payload[3] != 0 || frame.payload[4] != 0 || frame.payload[5] != 0 ||
               frame.payload[6] != 0 || frame.payload[7] != 0 || frame.payload[8] != 0 || frame.payload[9] != 0) &&
              inRange(frame.payload[10], 1);
+    case MessageType::LedEffect: {
+      if (frame.payload_length != 3) return false;
+      const uint16_t duration_ms = readBe16(frame.payload + 1);
+      switch (static_cast<LedEffectKind>(frame.payload[0])) {
+        case LedEffectKind::Off:
+          return duration_ms == 0;
+        case LedEffectKind::Siren:
+          return duration_ms > 0 && duration_ms <= kMaxLedEffectDurationMs;
+      }
+      return false;
+    }
     case MessageType::Ack:
       return frame.payload_length == 4 && inRange(frame.payload[3], 2);
     case MessageType::Nack:
@@ -206,6 +218,7 @@ bool hasValidFlagsForType(const Frame& frame) {
     case MessageType::HitEvent:
     case MessageType::HpDamageGuard:
     case MessageType::HpMaxConfig:
+    case MessageType::LedEffect:
     case MessageType::DiagEcho:
       return frame.flags == FrameFlags::AckRequired;
     case MessageType::Ack:

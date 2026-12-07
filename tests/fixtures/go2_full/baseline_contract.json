@@ -2,18 +2,6 @@
   "baseline_commit": "ae3148da1c9bfa53393d59b2fe1c30d64d0364a8",
   "behavior_file_sha256": [
     {
-      "baseline_sha256": "4c92ec4c6880ddc68bdeb5dc78ffe760d2ce99036102c568e0b55170a35951e2",
-      "expected_target_sha256": "4e4e20d28448fc62423fb58b156fcb369b43589e56a7e7fa5a66014a55b7aec0",
-      "old_path": "firmware/go2_nixo/display/bar_display.cpp",
-      "target_path": "firmware/go2_full/led/bar_display.cpp"
-    },
-    {
-      "baseline_sha256": "8a177dd4603cfa6e42f7dab9b8fda0713dfb6466699b6069325dd05038b0d796",
-      "expected_target_sha256": "8a177dd4603cfa6e42f7dab9b8fda0713dfb6466699b6069325dd05038b0d796",
-      "old_path": "firmware/go2_nixo/display/bar_display.h",
-      "target_path": "firmware/go2_full/led/bar_display.h"
-    },
-    {
       "baseline_sha256": "347c413dc56c8402230214978bf7df89d1d940d75a6073d02b1f78fa7a22ac5d",
       "expected_target_sha256": "1802da727426eb723ddf57a8c420cde7368614389cc77e5c3a4e8fd97cd00c21",
       "old_path": "firmware/go2_nixo/display/ring_display.cpp",
@@ -50,18 +38,6 @@
       "target_path": "firmware/go2_full/blaster/blaster_fire_client.h"
     },
     {
-      "baseline_sha256": "2ea3565688883b40a93cdf8d9023a88163b73a2b1832e408e18fb3d3d214720e",
-      "expected_target_sha256": "cc6a634f01e3c8259d8b37752cd4c7b184ffed05f591ca7488c28d2aedaba359",
-      "old_path": "firmware/go2_nixo_framed_packet_uart/uart/protocol.cpp",
-      "target_path": "firmware/go2_full/uart/protocol.cpp"
-    },
-    {
-      "baseline_sha256": "d7e43fbfdb93572e3c918edfcd46b187eba35f318bd6272edfe3752ff4272538",
-      "expected_target_sha256": "3604f704b9e2718503197d3bbc4fa6100f278a32ba543a7072dd194f290d86d8",
-      "old_path": "firmware/go2_nixo_framed_packet_uart/uart/protocol.h",
-      "target_path": "firmware/go2_full/uart/protocol.h"
-    },
-    {
       "baseline_sha256": "5ff20131310a70dc03d18c7536d11ab68f023da356496ce63956b9ac34bf62af",
       "expected_target_sha256": "dc2b5022ee195a164553ed737fdf62d301f88232319b819d114fd98d5d30f7c4",
       "old_path": "firmware/go2_nixo_framed_packet_uart/uart/runtime.cpp",
@@ -72,12 +48,6 @@
       "expected_target_sha256": "b03d5c98edc1332ef6d6e5e34aae0fa6ac9a884414932f02655bcd3cc81d6e68",
       "old_path": "firmware/go2_nixo_framed_packet_uart/uart/runtime.h",
       "target_path": "firmware/go2_full/uart/runtime.h"
-    },
-    {
-      "baseline_sha256": "83383d602a195388425e549f58e05fead5c75df93d8b779c3778687b5460a45a",
-      "expected_target_sha256": "83383d602a195388425e549f58e05fead5c75df93d8b779c3778687b5460a45a",
-      "old_path": "tests/fixtures/go2_nixo_uart/golden_vectors.json",
-      "target_path": "tests/fixtures/go2_nixo_uart/golden_vectors.json"
     }
   ],
   "intentional_removals": [
@@ -191,6 +161,56 @@
       "reason": "Canonical BLASTER timing macros in the extracted LED module",
       "evidence_tests": [
         "tests/python/test_go2_hp_bar_contract.py"
+      ]
+    },
+    {
+      "old_path": "firmware/go2_nixo/display/bar_display.cpp",
+      "target_path": "firmware/go2_full/led/bar_display.cpp",
+      "baseline_sha256": "4c92ec4c6880ddc68bdeb5dc78ffe760d2ce99036102c568e0b55170a35951e2",
+      "reason": "Timed LED_EFFECT siren override layer (#76)",
+      "evidence_tests": [
+        "tests/python/test_go2_full_protocol.py",
+        "test/test_go2_nixo_uart/test_main.cpp"
+      ]
+    },
+    {
+      "old_path": "firmware/go2_nixo/display/bar_display.h",
+      "target_path": "firmware/go2_full/led/bar_display.h",
+      "baseline_sha256": "8a177dd4603cfa6e42f7dab9b8fda0713dfb6466699b6069325dd05038b0d796",
+      "reason": "Timed LED_EFFECT siren override layer (#76)",
+      "evidence_tests": [
+        "tests/python/test_go2_full_protocol.py",
+        "test/test_go2_nixo_uart/test_main.cpp"
+      ]
+    },
+    {
+      "old_path": "firmware/go2_nixo_framed_packet_uart/uart/protocol.cpp",
+      "target_path": "firmware/go2_full/uart/protocol.cpp",
+      "baseline_sha256": "2ea3565688883b40a93cdf8d9023a88163b73a2b1832e408e18fb3d3d214720e",
+      "reason": "LED_EFFECT 0x30 frame validation (#76)",
+      "evidence_tests": [
+        "tests/python/test_go2_full_protocol.py",
+        "test/test_go2_nixo_uart/test_main.cpp"
+      ]
+    },
+    {
+      "old_path": "firmware/go2_nixo_framed_packet_uart/uart/protocol.h",
+      "target_path": "firmware/go2_full/uart/protocol.h",
+      "baseline_sha256": "d7e43fbfdb93572e3c918edfcd46b187eba35f318bd6272edfe3752ff4272538",
+      "reason": "LED_EFFECT 0x30 type and capability 0x200 (#76)",
+      "evidence_tests": [
+        "tests/python/test_go2_full_protocol.py",
+        "test/test_go2_nixo_uart/test_main.cpp"
+      ]
+    },
+    {
+      "old_path": "tests/fixtures/go2_nixo_uart/golden_vectors.json",
+      "target_path": "tests/fixtures/go2_nixo_uart/golden_vectors.json",
+      "baseline_sha256": "83383d602a195388425e549f58e05fead5c75df93d8b779c3778687b5460a45a",
+      "reason": "LED_EFFECT golden and invalid vectors (#76)",
+      "evidence_tests": [
+        "tests/python/test_go2_full_protocol.py",
+        "test/test_go2_nixo_uart/test_main.cpp"
       ]
     }
   ]

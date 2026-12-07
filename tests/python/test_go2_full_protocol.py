@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/go2_nixo_uart/golden_vectors.json"
-FIXTURE_SHA256 = "83383d602a195388425e549f58e05fead5c75df93d8b779c3778687b5460a45a"
+FIXTURE_SHA256 = "95c759470e1c537e5708cea8c0af0032e4b95cd4236fbd5565ae054bad73ee49"
 
 
 def read(path: str) -> str:
@@ -15,7 +15,7 @@ def test_uart_fixture_and_cpp_contract_are_present() -> None:
     payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert hashlib.sha256(FIXTURE.read_bytes()).hexdigest() == FIXTURE_SHA256
     assert payload["frame_format_version"] == 2
-    assert len(payload["golden_vectors"]) == 10
+    assert len(payload["golden_vectors"]) == 12
 
     header = read("firmware/go2_full/uart/protocol.h")
     assert "kFrameVersion = 2" in header
@@ -28,9 +28,12 @@ def test_uart_fixture_and_cpp_contract_are_present() -> None:
     assert "HitEvent = 0x23" in header
     assert "HpDamageGuard = 0x24" in header
     assert "HpMaxConfig = 0x25" in header
+    assert "LedEffect = 0x30" in header
     assert "CapabilityHpDamage = 0x00000040" in header
     assert "CapabilityHpDamageGuard = 0x00000080" in header
     assert "CapabilityHpMaxConfig = 0x00000100" in header
+    assert "CapabilityLedEffect = 0x00000200" in header
+    assert "kMaxLedEffectDurationMs = 10000" in header
     assert "sender_epoch" in header
     assert "session_id" not in header
 
@@ -149,6 +152,7 @@ def test_uart_flags_match_python_registry() -> None:
     assert "case MessageType::HpDamage:" in protocol
     assert "case MessageType::HpDamageGuard:" in protocol
     assert "case MessageType::HpMaxConfig:" in protocol
+    assert "case MessageType::LedEffect:" in protocol
     assert "case MessageType::HitEvent:" in protocol
     assert "case MessageType::DiagEcho:" in protocol
     assert "return frame.flags == FrameFlags::AckRequired;" in protocol
@@ -247,7 +251,7 @@ def _decode_frame(wire: bytes) -> dict[str, int | bytes]:
 def test_uart_fixture_vectors_parse_without_cpp_source_grep() -> None:
     payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
     vectors = payload["golden_vectors"] + payload["edge_vectors"]
-    assert len(vectors) == 20
+    assert len(vectors) == 23
     for vector in vectors:
         wire = _hex_bytes(vector["hex"])
         if vector.get("expected") == "crc_error":
@@ -257,8 +261,24 @@ def test_uart_fixture_vectors_parse_without_cpp_source_grep() -> None:
         if vector.get("expected") == "invalid_flags":
             assert frame["flags"] == 0x05
         elif vector.get("expected") == "invalid_payload":
-            assert frame["type"] == 0x11 and len(frame["payload"]) != 1
+            payload = frame["payload"]
+            if frame["type"] == 0x30:
+                assert len(payload) == 3 and payload[0] == 1 and int.from_bytes(payload[1:3], "big") > 10000
+            else:
+                assert frame["type"] == 0x11 and len(payload) != 1
         elif vector.get("expected") == "stale_epoch":
             assert frame["sender_epoch"] != 0x01020304
         else:
             assert frame["sender_epoch"] != 0
+
+
+def test_led_effect_is_host_epoch_gated_and_acked() -> None:
+    main = read("firmware/go2_full/main.cpp")
+    authority = main.split("static bool packetCommandNeedsAuthority", 1)[1].split("}", 1)[0]
+    assert "MessageType::LedEffect" in authority
+    assert "CapabilityLedEffect" in main
+    handler = main.split("case MessageType::LedEffect:", 1)[1].split("case MessageType::DiagEcho:", 1)[0]
+    assert "rememberJetsonHostCommandSequence(frame)" in handler
+    assert "rememberReliableRequest(frame, response)" in handler
+    assert "barDisplay.startSiren(" in main
+    assert "barDisplay.stopSiren()" in main

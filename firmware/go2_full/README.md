@@ -110,7 +110,7 @@ the ADC inputs.
 Both Jetson transports carry the same version-2 framed protocol implemented in
 `uart/protocol.*` and `uart/runtime.*`. It covers capabilities, fire hold/stop,
 HP damage/reset/snapshot, hit events, HP damage guard, match HP maximum config,
-link metrics, acknowledgements, and diagnostics. The wire namespace and packet
+HP bar LED effects, link metrics, acknowledgements, and diagnostics. The wire namespace and packet
 bytes remain compatible with the PR #59 Go2/Blaster protocol.
 
 The wired peer is selected by its physical port, not by matching the host's
@@ -119,6 +119,27 @@ the current host epoch; malformed packets and commands from another epoch are
 still rejected. The Jetson client must also accept the connected ESP's reported
 device ID rather than require a preconfigured pairing. NVS/MQTT IDs are not
 rewritten or automatically reassigned when an ESP changes Jetsons.
+
+### HP bar LED effect
+
+`LED_EFFECT` (`0x30`, flags `AckRequired`, capability bit `0x200`) has a 3-byte
+payload: `effect u8` then `duration_ms u16` big-endian.
+
+| effect | duration_ms | Result |
+| --- | --- | --- |
+| `0` off | must be `0` | Ends a running siren (`ACK Applied`), else `ACK NoopAlreadySafe` |
+| `1` siren | `1..10000` | Starts or restarts the siren for that long (`ACK Applied`) |
+
+Other lengths or values get `NACK InvalidPayload`. Like the HP commands it needs the
+current host epoch from a capabilities request and a newer sequence; otherwise
+`NACK NotReady`. A retransmitted identical frame replays the cached ACK.
+
+The siren is a dim red bar with a bright red band of `SIREN_BAND_COLUMNS` columns
+that moves one column every `SIREN_STEP_MS` to the far end and back
+(`led/bar_siren.h`). It covers the HP bar, the HP-0 blink and the remote display,
+but not the boot loading colors or the `led-test` wiring check. HP keeps updating
+underneath; when the duration ends or `off` arrives the current HP display returns.
+The ring LEDs, MQTT and other packets are unchanged.
 
 The physical button gate affects only piezo ADC hit detection. It does not alter
 packet HP damage, relay/fire commands, MQTT, identity, or stored NVS settings.
@@ -148,6 +169,9 @@ in `battlebang`. Source-only inspection at host commit
 this is not executed host/ESP compatibility evidence. The ESP test
 `tests/python/test_go2_full_protocol.py::test_uart_flags_match_python_registry`
 checks local C++ strings only; its name does not prove agreement with the host registry.
+
+`LED_EFFECT` (`0x30`, capability `0x200`) is new on the ESP side; the host codec,
+registry and its fixture mirror do not have it yet (external compatibility pending).
 
 For a wire/ID/flags/payload or retry/lease change, hand off the affected ESP producer
 and every host consumer (and reverse-direction commands) to one integration owner.

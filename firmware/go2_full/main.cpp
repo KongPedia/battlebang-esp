@@ -117,6 +117,7 @@ using battlebang::go2_full::uart::MessageType;
 using battlebang::go2_full::uart::NackError;
 using battlebang::go2_full::uart::ReliableFrameTracker;
 using battlebang::go2_full::uart::LinkState;
+using battlebang::go2_full::uart::LedEffectKind;
 
 IncrementalParser jetsonPacketParser;
 FrameTxQueue jetsonPacketTx;
@@ -919,6 +920,7 @@ static uint32_t jetsonPacketCapabilities() {
                   battlebang::go2_full::uart::CapabilityHpDamage |
                   battlebang::go2_full::uart::CapabilityHpDamageGuard |
                   battlebang::go2_full::uart::CapabilityHpMaxConfig |
+                  battlebang::go2_full::uart::CapabilityLedEffect |
                   battlebang::go2_full::uart::CapabilityLinkMetrics |
                   battlebang::go2_full::uart::CapabilityDiagEcho;
   if (BLASTER_RELAY2_ENABLED_VALUE) caps |= battlebang::go2_full::uart::CapabilityRelay2Ch;
@@ -1105,7 +1107,15 @@ static AckResult applyPacketHpDamage(uint16_t amount) {
 
 static bool packetCommandNeedsAuthority(MessageType type) {
   return type == MessageType::FireHold || type == MessageType::HpReset || type == MessageType::HpDamage ||
-         type == MessageType::HpDamageGuard || type == MessageType::HpMaxConfig;
+         type == MessageType::HpDamageGuard || type == MessageType::HpMaxConfig || type == MessageType::LedEffect;
+}
+
+static AckResult applyPacketLedEffect(const Frame& frame) {
+  if (static_cast<LedEffectKind>(frame.payload[0]) == LedEffectKind::Siren) {
+    barDisplay.startSiren(readPacketBe16(frame.payload + 1), millis());
+    return AckResult::Applied;
+  }
+  return barDisplay.stopSiren() ? AckResult::Applied : AckResult::NoopAlreadySafe;
 }
 
 static void applyPreparedMaxHp(uint16_t maxHits, uint64_t generation) {
@@ -1282,6 +1292,15 @@ static void handleJetsonFrame(const Frame& frame) {
       queueJetsonPacket(response);
       rememberReliableRequest(frame, response);
       queueJetsonHpSnapshotPacket();
+      return;
+    }
+    case MessageType::LedEffect: {
+      rememberJetsonHostCommandSequence(frame);
+      const AckResult result = applyPacketLedEffect(frame);
+      Frame response;
+      composeAck(frame, result, response, jetsonPacketSenderEpoch);
+      queueJetsonPacket(response);
+      rememberReliableRequest(frame, response);
       return;
     }
     case MessageType::DiagEcho: {
