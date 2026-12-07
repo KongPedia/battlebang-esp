@@ -475,20 +475,10 @@ TEST(Go2HpBarSiren, OffEndsSirenAndRestartRearmsDuration) {
   EXPECT_FALSE(siren.expire(5000));
 }
 
-TEST(Go2HpBarSiren, BandSweepsToFarEndAndBack) {
-  for (const int columns : {27, 28, 29}) {
-    const int travel = columns - go2::SIREN_BAND_COLUMNS;
-    EXPECT_EQ(go2::sirenBandStart(0, columns), 0);
-    EXPECT_EQ(go2::sirenBandStart(go2::SIREN_STEP_MS, columns), 1);
-    EXPECT_EQ(go2::sirenBandStart(travel * go2::SIREN_STEP_MS, columns), travel);
-    EXPECT_EQ(go2::sirenBandStart((travel + 1) * go2::SIREN_STEP_MS, columns), travel - 1);
-    EXPECT_EQ(go2::sirenBandStart(2 * travel * go2::SIREN_STEP_MS, columns), 0);
-    for (uint32_t elapsed = 0; elapsed < 10000; elapsed += 7) {
-      const int start = go2::sirenBandStart(elapsed, columns);
-      EXPECT_GE(start, 0);
-      EXPECT_LE(start + go2::SIREN_BAND_COLUMNS, columns);
-    }
-  }
-  EXPECT_EQ(go2::sirenBandStart(12345, go2::SIREN_BAND_COLUMNS), 0);
-  EXPECT_EQ(go2::sirenBandStart(12345, 1), 0);
+TEST(Go2HpBarSiren, WholeBarBlinksStartingLit) {
+  EXPECT_TRUE(go2::sirenLit(0));
+  EXPECT_TRUE(go2::sirenLit(go2::SIREN_BLINK_MS - 1));
+  EXPECT_FALSE(go2::sirenLit(go2::SIREN_BLINK_MS));
+  EXPECT_FALSE(go2::sirenLit(2 * go2::SIREN_BLINK_MS - 1));
+  EXPECT_TRUE(go2::sirenLit(2 * go2::SIREN_BLINK_MS));
 }

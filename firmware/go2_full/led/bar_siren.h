@@ -4,9 +4,8 @@
 
 namespace go2 {
 
-// Tuned on the robot: time the bright band takes to move one column, and its width.
-constexpr uint32_t SIREN_STEP_MS = 40;
-constexpr int SIREN_BAND_COLUMNS = 4;
+// Tuned on the robot: the whole bar is red for SIREN_BLINK_MS, then dark for SIREN_BLINK_MS.
+constexpr uint32_t SIREN_BLINK_MS = 120;
 
 // Timed siren override for the HP bar. Pure timing state so it runs on the host.
 class BarSiren {
@@ -25,7 +24,7 @@ class BarSiren {
   uint32_t deadlineMs_ = 0;
 };
 
-// First 0-based column of the bright band; it sweeps to the far end and back.
-int sirenBandStart(uint32_t elapsedMs, int columnCount);
+// Whether the bar is lit red at this point of the blink; it starts lit.
+bool sirenLit(uint32_t elapsedMs);
 
 }  // namespace go2

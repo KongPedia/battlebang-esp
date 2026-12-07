@@ -8,9 +8,8 @@ constexpr uint32_t STARTUP_COLOR_MS = 2000;
 constexpr uint32_t STARTUP_LOADING_MS = 2 * STARTUP_COLOR_MS;
 constexpr uint32_t DIAGNOSTIC_TTL_MS = 10000;
 constexpr uint32_t PIEZO_DISABLED_FRAME_MS = 90;
-// Tuned on the robot: background red under the sweeping full-red band.
-const CRGB SIREN_BACKGROUND_COLOR(24, 0, 0);
-const CRGB SIREN_BAND_COLOR(255, 0, 0);
+// Tuned on the robot: the whole bar blinks this red.
+const CRGB SIREN_COLOR(255, 0, 0);
 
 int groupsForFill(float fillRatio, int groupCount) {
   return constrain((int)(fillRatio * groupCount + 0.5f), 0, groupCount);
@@ -328,17 +327,14 @@ void BarDisplay::renderRemote(uint32_t now) {
 
 void BarDisplay::renderSiren(uint32_t now) {
   const uint32_t elapsed = siren_.elapsedMs(now);
-  const uint32_t step = elapsed / SIREN_STEP_MS;
+  const uint32_t step = elapsed / SIREN_BLINK_MS;
   if (step != lastSirenStep_) {
     lastSirenStep_ = step;
     dirty_ = true;
   }
   for (int i = 3 * groupCount_; i < HP_BAR_NUM_LEDS; ++i) leds_[i] = CRGB::Black;
-  const int bandStart = sirenBandStart(elapsed, groupCount_);
-  for (int column = 0; column < groupCount_; ++column) {
-    const bool inBand = column >= bandStart && column < bandStart + SIREN_BAND_COLUMNS;
-    setHpBarGroup(column + 1, inBand ? SIREN_BAND_COLOR : SIREN_BACKGROUND_COLOR);
-  }
+  const CRGB color = sirenLit(elapsed) ? SIREN_COLOR : CRGB::Black;
+  for (int column = 0; column < groupCount_; ++column) setHpBarGroup(column + 1, color);
 }
 
 void BarDisplay::renderBlank() {

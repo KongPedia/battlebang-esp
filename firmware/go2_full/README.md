@@ -134,9 +134,8 @@ Other lengths or values get `NACK InvalidPayload`. Like the HP commands it needs
 current host epoch from a capabilities request and a newer sequence; otherwise
 `NACK NotReady`. A retransmitted identical frame replays the cached ACK.
 
-The siren is a dim red bar with a bright red band of `SIREN_BAND_COLUMNS` columns
-that moves one column every `SIREN_STEP_MS` to the far end and back
-(`led/bar_siren.h`). It covers the HP bar, the HP-0 blink and the remote display,
+The siren blinks the whole bar red: lit for `SIREN_BLINK_MS`, dark for
+`SIREN_BLINK_MS`, starting lit (`led/bar_siren.h`). It covers the HP bar, the HP-0 blink and the remote display,
 but not the boot loading colors or the `led-test` wiring check. HP keeps updating
 underneath; when the duration ends or `off` arrives the current HP display returns.
 The ring LEDs, MQTT and other packets are unchanged.

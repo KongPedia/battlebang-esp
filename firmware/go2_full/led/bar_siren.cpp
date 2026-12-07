@@ -20,11 +20,8 @@ bool BarSiren::expire(uint32_t now) {
   return true;
 }
 
-int sirenBandStart(uint32_t elapsedMs, int columnCount) {
-  const int travel = columnCount - SIREN_BAND_COLUMNS;
-  if (travel <= 0) return 0;
-  const int phase = static_cast<int>((elapsedMs / SIREN_STEP_MS) % static_cast<uint32_t>(2 * travel));
-  return phase <= travel ? phase : 2 * travel - phase;
+bool sirenLit(uint32_t elapsedMs) {
+  return (elapsedMs / SIREN_BLINK_MS) % 2 == 0;
 }
 
 }  // namespace go2
