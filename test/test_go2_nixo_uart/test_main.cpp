@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "go2_full/led/bar_siren.h"
 #include "go2_full/uart/protocol.h"
 #include "go2_full/uart/runtime.h"
 
@@ -92,7 +93,7 @@ Frame decodeExpected(const std::vector<uint8_t>& wire) {
 
 TEST(Go2NixoUartProtocol, SharedFixtureVectorsDecodeAndRoundTrip) {
   const auto vectors = readFixtureVectors();
-  ASSERT_EQ(vectors.size(), 20u);
+  ASSERT_EQ(vectors.size(), 23u);
   for (const auto& vector : vectors) {
     Frame frame{};
     const FrameError error = decodeFrame(vector.wire.data(), vector.wire.size(), frame);
@@ -427,4 +428,57 @@ TEST(Go2NixoUartProtocol, ReliableTrackerRejectsAdmissionWhenCapacityIsFull) {
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
+}
+
+TEST(Go2NixoUartProtocol, LedEffectAcceptsSirenAndOffOnly) {
+  const auto ledEffect = [](std::vector<uint8_t> payload, FrameFlags flags = FrameFlags::AckRequired) {
+    return makeFrame(MessageType::LedEffect, flags, 7, payload);
+  };
+  EXPECT_TRUE(isPayloadValid(ledEffect({1, 0x13, 0x88})));
+  EXPECT_TRUE(isPayloadValid(ledEffect({1, 0x00, 0x01})));
+  EXPECT_TRUE(isPayloadValid(ledEffect({1, 0x27, 0x10})));
+  EXPECT_TRUE(isPayloadValid(ledEffect({0, 0x00, 0x00})));
+  EXPECT_FALSE(isPayloadValid(ledEffect({1, 0x00, 0x00})));
+  EXPECT_FALSE(isPayloadValid(ledEffect({1, 0x27, 0x11})));
+  EXPECT_FALSE(isPayloadValid(ledEffect({0, 0x00, 0x01})));
+  EXPECT_FALSE(isPayloadValid(ledEffect({2, 0x13, 0x88})));
+  EXPECT_FALSE(isPayloadValid(ledEffect({1, 0x13})));
+  EXPECT_FALSE(isPayloadValid(ledEffect({1, 0x13, 0x88, 0x00})));
+  EXPECT_TRUE(hasValidFlagsForType(ledEffect({1, 0x13, 0x88})));
+  EXPECT_FALSE(hasValidFlagsForType(ledEffect({1, 0x13, 0x88}, FrameFlags::None)));
+  EXPECT_FALSE(hasValidFlagsForType(ledEffect({1, 0x13, 0x88}, FrameFlags::Response)));
+}
+
+TEST(Go2HpBarSiren, ExpiresAfterDurationAcrossMillisWrap) {
+  go2::BarSiren siren;
+  const uint32_t start = 0xFFFFF000u;
+  siren.start(5000, start);
+  EXPECT_TRUE(siren.active());
+  EXPECT_FALSE(siren.expire(start + 4999));
+  EXPECT_TRUE(siren.active());
+  EXPECT_EQ(siren.elapsedMs(start + 4999), 4999u);
+  EXPECT_TRUE(siren.expire(start + 5000));
+  EXPECT_FALSE(siren.active());
+  EXPECT_FALSE(siren.expire(start + 5001));
+  EXPECT_FALSE(siren.stop());
+}
+
+TEST(Go2HpBarSiren, OffEndsSirenAndRestartRearmsDuration) {
+  go2::BarSiren siren;
+  EXPECT_FALSE(siren.stop());
+  siren.start(1000, 100);
+  siren.start(1000, 900);
+  EXPECT_FALSE(siren.expire(1100));
+  EXPECT_TRUE(siren.active());
+  EXPECT_TRUE(siren.stop());
+  EXPECT_FALSE(siren.active());
+  EXPECT_FALSE(siren.expire(5000));
+}
+
+TEST(Go2HpBarSiren, WholeBarBlinksStartingLit) {
+  EXPECT_TRUE(go2::sirenLit(0));
+  EXPECT_TRUE(go2::sirenLit(go2::SIREN_BLINK_MS - 1));
+  EXPECT_FALSE(go2::sirenLit(go2::SIREN_BLINK_MS));
+  EXPECT_FALSE(go2::sirenLit(2 * go2::SIREN_BLINK_MS - 1));
+  EXPECT_TRUE(go2::sirenLit(2 * go2::SIREN_BLINK_MS));
 }

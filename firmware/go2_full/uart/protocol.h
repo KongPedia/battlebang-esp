@@ -25,6 +25,7 @@ constexpr uint16_t kMaxHpDamageGuardLeaseMs = 1500;
 constexpr uint16_t kMaxConfiguredHp = 1000;
 constexpr uint8_t kPersistentHpMaxConfigVersion = 1;
 constexpr size_t kPersistentHpMaxConfigBytes = 12;
+constexpr uint16_t kMaxLedEffectDurationMs = 10000;
 
 // Framed UART header (wire format version 2): AA 55, version, type, flags, sequence, sender_epoch, payload_length, payload, crc16.
 enum class MessageType : uint8_t {
@@ -40,6 +41,7 @@ enum class MessageType : uint8_t {
   HitEvent = 0x23,
   HpDamageGuard = 0x24,
   HpMaxConfig = 0x25,
+  LedEffect = 0x30,
   Ack = 0x7E,
   Nack = 0x7F,
   DiagEcho = 0xF0,
@@ -72,11 +74,17 @@ enum CapabilityBits : uint32_t {
   CapabilityHpDamage = 0x00000040,
   CapabilityHpDamageGuard = 0x00000080,
   CapabilityHpMaxConfig = 0x00000100,
+  CapabilityLedEffect = 0x00000200,
 };
 
 enum class HpMaxConfigOperation : uint8_t {
   PrepareSet = 0,
   Lock = 1,
+};
+
+enum class LedEffectKind : uint8_t {
+  Off = 0,
+  Siren = 1,
 };
 
 enum class LinkState : uint8_t {

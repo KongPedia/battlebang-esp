@@ -51,6 +51,16 @@
       "name": "diag_echo_reply",
       "message_type": "DIAG_ECHO_REPLY",
       "hex": "AA 55 02 F1 02 00 2A A1 B2 C3 D4 00 04 00 AA 55 FF 1D C5"
+    },
+    {
+      "name": "led_effect_siren",
+      "message_type": "LED_EFFECT",
+      "hex": "AA 55 02 30 01 00 50 01 02 03 04 00 03 01 13 88 D1 67"
+    },
+    {
+      "name": "led_effect_off",
+      "message_type": "LED_EFFECT",
+      "hex": "AA 55 02 30 01 00 51 01 02 03 04 00 03 00 00 00 CF B2"
     }
   ],
   "edge_vectors": [
@@ -103,6 +113,11 @@
       "name": "old_epoch",
       "expected": "stale_epoch",
       "hex": "AA 55 02 22 00 00 41 01 02 03 03 00 0F 00 00 00 01 00 01 00 04 00 03 00 00 00 00 03 54 E9"
+    },
+    {
+      "name": "led_effect_duration_over_limit",
+      "expected": "invalid_payload",
+      "hex": "AA 55 02 30 01 00 52 01 02 03 04 00 03 01 27 11 D4 2C"
     }
   ]
 }
