@@ -217,8 +217,7 @@ def test_target_main_keeps_packet_runtime_and_removes_jetson_text_protocol() -> 
 
 def test_target_main_preserves_pr59_physical_piezo_gate() -> None:
     main = (ROOT / "firmware/go2_full/main.cpp").read_text(encoding="utf-8")
-    build_config = (ROOT / "firmware/go2_full/build_config.h").read_text(encoding="utf-8")
-    assert "#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN -1" in build_config
+    assert "constexpr int PIEZO_ENABLE_BUTTON_PIN = 27;" in main
     button = (
         ROOT / "firmware/go2_full/pull_down_button/pull_down_button.cpp"
     ).read_text(encoding="utf-8")

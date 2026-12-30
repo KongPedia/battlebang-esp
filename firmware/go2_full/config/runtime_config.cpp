@@ -303,8 +303,7 @@ void loadHitRuntimeConfigFromNvs(battlebang::esp::nvs::ScopedPreferences& prefs,
   hit.piezoAoCaptureWindowMs = prefs.preferences().getUInt("piezo_cap_ms", hit.piezoAoCaptureWindowMs);
   hit.piezoAoDebugPeriodMs = prefs.preferences().getUInt("piezo_dbg_ms", hit.piezoAoDebugPeriodMs);
   hit.piezoAoRearmStableMs = prefs.preferences().getUInt("piezo_arm_ms", hit.piezoAoRearmStableMs);
-  // Missing key preserves the build default, so NVS written by older firmware
-  // remains compatible (left/right enabled, front disabled by default).
+  // Missing key keeps the build default.
   hit.piezoChannelEnableMask = static_cast<uint8_t>(
       prefs.preferences().getUChar("piezo_mask", hit.piezoChannelEnableMask));
   if ((hit.piezoChannelEnableMask & ~0x07U) != 0) {
@@ -315,7 +314,7 @@ void loadHitRuntimeConfigFromNvs(battlebang::esp::nvs::ScopedPreferences& prefs,
     hit.hpBarGroupCount = HP_BAR_GROUP_COUNT;
   }
   hit.hpBarColorOrder = prefs.preferences().getUChar("bar_color", hit.hpBarColorOrder);
-  if (hit.hpBarColorOrder > 5) hit.hpBarColorOrder = 0;
+  if (hit.hpBarColorOrder > 5) hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;
   hit.maxHits = prefs.preferences().getUInt("max_hits", hit.maxHits);
   hit.hitFlashMs = prefs.preferences().getUInt("hit_flash", hit.hitFlashMs);
 }
@@ -513,7 +512,7 @@ static bool loadStoredRuntimeConfig(RuntimeConfig& config,
   if (config.hit.hpBarGroupCount == 0 || config.hit.hpBarGroupCount > HP_BAR_MAX_GROUP_COUNT) {
     config.hit.hpBarGroupCount = HP_BAR_GROUP_COUNT;
   }
-  if (config.hit.hpBarColorOrder > 5) config.hit.hpBarColorOrder = 0;
+  if (config.hit.hpBarColorOrder > 5) config.hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;
   config.common.configured = hasStoredConfig || config.common.configured;
   normalizeRuntimeConfig(config);
   return hasStoredConfig;

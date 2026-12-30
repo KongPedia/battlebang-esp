@@ -137,7 +137,6 @@ def append_profile_defines(defines: list[tuple[str, str]], profile: dict) -> Non
         "hp_bar_group_count": "BATTLEBANG_HP_BAR_GROUP_COUNT",
         "hp_bar_color_order": "BATTLEBANG_HP_BAR_COLOR_ORDER",
         "max_hits": "BATTLEBANG_BUILD_MAX_HITS",
-        "piezo_enable_button_pin": "BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN",
         "piezo_ao_pin": "BATTLEBANG_BUILD_LEFT_PIEZO_AO_PIN",
         "piezo_left_pin": "BATTLEBANG_BUILD_LEFT_PIEZO_AO_PIN",
         "piezo_right_pin": "BATTLEBANG_BUILD_RIGHT_PIEZO_AO_PIN",

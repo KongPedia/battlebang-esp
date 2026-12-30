@@ -25,12 +25,13 @@ class PiezoSensor {
 
  private:
   struct Input {
-    int8_t adc1Channel = -1;  // -1: not ADC1, sampled with analogRead()
+    int8_t adc1Channel = -1;  // -1: not on ADC1
+    int8_t adc2Channel = -1;  // -1: not on ADC2; unreadable while Wi-Fi is on
     bool pulldown = false;    // internal RTC pull-down enabled on the pad
   };
 
   static Input configureInput(const PiezoSensorConfig& config, uint8_t channel, int pin);
-  static int readInput(const Input& input, int pin);
+  static int readInput(const Input& input);
   PiezoSample readSample() const;
 
   PiezoSensorCore core_;

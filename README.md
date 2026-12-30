@@ -81,7 +81,7 @@ Jetson에서 PlatformIO·host Python·가상환경을 만들거나 빌드하지 
   - 외부 배포 스크립트를 위한 기존 `*_framed_packet_{usb|uart}_2ch` env 이름은 같은 `go2_full` 이미지를 빌드하는 alias이며, 이전 펌웨어나 프로토콜을 보존하지 않음
   - NVS 튜닝: Go2 hit 튜닝 + `blaster_id`, `blaster_command_topic_prefix`, ring brightness, Blaster fire duration/cooldown/prefire/relay delay
   - NVS는 `go2_full` / `go2_full_hw`로 이관하며, MQTT `battlebang/nixo` wire identity는 기존 서버 호환을 위해 유지
-  - 피에조는 목/머리 GPIO32, 몸통 오른쪽 GPIO33, 몸통 왼쪽 GPIO34이고 부팅하면 바로 감지함(켜기 버튼 없음). GPIO34에 피에조가 없으면 GND에 묶음
+  - 피에조는 목/머리 GPIO32, 몸통 오른쪽 GPIO33, 몸통 왼쪽 GPIO25이고 부팅하면 바로 감지함. GPIO27 버튼은 감지를 끄고 켜며 packet HP/fire 명령에는 영향을 주지 않음. GPIO25는 와이파이가 켜지면 읽지 못함
 - Standalone Nixo `src/nIxo/`는 현재 active path가 아니며 compatibility env만 유지합니다.
 
 ### Separately approved upload/provision flow

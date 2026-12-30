@@ -125,6 +125,17 @@ int main(int argc, char** argv) {
     assert(!core.processSample(sample(2500, 100, 600), 340, out));
     assert(core.processSample(sample(2500, 100, 600), 370, out));
     assert(out.targetId == 1 && out.peakRaw == 2500 && out.thresholdRaw == 2400);
+    // Within one capture the neck takes over: 1200/900 beats 2500/2400.
+    PiezoSensorCore both; both.begin(cfg, true, initial, 0); qualify_and_arm(both);
+    assert(!both.processSample(sample(2500, 100, 600), 200, out));
+    assert(!both.processSample(sample(2500, 100, 1200), 210, out));
+    assert(both.processSample(sample(100, 100, 100), 230, out));
+    assert(out.targetId == 3 && out.peakRaw == 1200 && out.thresholdRaw == 900);
+    // A neck idling between its own and the body rearm level never qualifies.
+    PiezoSensorCore noisy; noisy.begin(cfg, true, initial, 0);
+    assert(!noisy.processSample(sample(100, 100, 1000), 100, out));
+    assert(!noisy.processSample(sample(100, 100, 1000), 200, out));
+    assert(!noisy.diagnostics().front.qualified && noisy.diagnostics().left.qualified);
     return 0;
   }
   if (test == "cooldown") {

@@ -29,7 +29,7 @@ using namespace go2;
 // - Command Center ingests hit_event/status metadata for dashboard/world state.
 // - Blaster fire uses Jetson UART as the default path; MQTT remains a secondary command path.
 //   The original ring LED is reserved for Blaster ready/firing/inhibited state, never HP state.
-// - GPIO27 is the local ADC-enable toggle button, not the former piezo D0 debug input.
+// - GPIO27 is the local ADC on/off toggle button (on from boot), not the former piezo D0 debug input.
 
 BluetoothSerial SerialBT;
 #if BB_GO2_FULL_JETSON_USB_SERIAL
@@ -149,6 +149,7 @@ constexpr const char* OTA_REBOOT_KEY = "ota_reboot";
 constexpr const char* HP_MAX_CONFIG_NAMESPACE = "hp_max_cfg";
 constexpr const char* HP_MAX_CONFIG_KEY = "state";
 
+constexpr int PIEZO_ENABLE_BUTTON_PIN = 27;
 PiezoSensor piezoSensor;
 PullDownButton piezoEnableButton;
 
@@ -659,7 +660,6 @@ static void addHitTuningStatus(JsonObject doc) {
   right["raw"] = piezoDiagnostics.right.raw;
   JsonObject front = channels.createNestedObject("front");
   front["pin"] = PIEZO_FRONT_AO_PIN;
-  front["threshold_raw"] = PIEZO_FRONT_THRESHOLD_RAW;
   front["enabled"] = piezoDiagnostics.front.enabled;
   front["qualified"] = piezoDiagnostics.front.qualified;
   front["raw"] = piezoDiagnostics.front.raw;

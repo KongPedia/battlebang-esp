@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 
@@ -14,6 +15,18 @@ def test_neck_and_both_body_channels_are_on_by_default() -> None:
     assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN 32" in BUILD_CONFIG
     assert "#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x07" in BUILD_CONFIG
     assert "PIEZO_CHANNEL_FRONT = 0x04" in PIEZO_HEADER
+    defaults = json.loads((ROOT / "firmware/go2_full/hardware_profile.json").read_text())["defaults"]
+    expected = {
+        "piezo_channel_enable_mask": 7,
+        "piezo_front_threshold_raw": 900,
+        "piezo_front_rearm_raw": 675,
+        "hp_bar_group_count": 7,
+        "hp_bar_color_order": 1,
+        "max_hits": 7,
+    }
+    assert {key: defaults[key] for key in expected} == expected
+    assert "config.frontThresholdRaw = PIEZO_FRONT_THRESHOLD_RAW;" in MAIN
+    assert "config.frontRearmRaw = PIEZO_FRONT_REARM_RAW;" in MAIN
 
 
 def test_channels_must_qualify_independently_before_peak_selection() -> None:

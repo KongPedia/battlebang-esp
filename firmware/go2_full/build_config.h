@@ -413,7 +413,7 @@
 #endif
 
 #ifndef BATTLEBANG_LEFT_PIEZO_AO_PIN
-#define BATTLEBANG_LEFT_PIEZO_AO_PIN 34
+#define BATTLEBANG_LEFT_PIEZO_AO_PIN 25
 #endif
 
 #ifndef BATTLEBANG_RIGHT_PIEZO_AO_PIN
@@ -451,11 +451,6 @@
 
 #ifndef BATTLEBANG_PIEZO_AO_DEBUG_PERIOD_MS
 #define BATTLEBANG_PIEZO_AO_DEBUG_PERIOD_MS 1000
-#endif
-
-// -1: the board has no enable button, so piezo detection is on from boot.
-#ifndef BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN
-#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN -1
 #endif
 
 // bit 0=left, bit 1=right, bit 2=front (neck/head).
@@ -496,7 +491,6 @@ static constexpr uint32_t LED_SHOW_PERIOD_MS = 16;
 static constexpr uint32_t LED_BLINK_MS = 250;
 static constexpr uint32_t LED_DEAD_BLINK_MS = 300;
 
-static constexpr int PIEZO_ENABLE_BUTTON_PIN = BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN;
 static constexpr int PIEZO_DO_PIN = BATTLEBANG_T1_DO_PIN;
 static constexpr int PIEZO_LEFT_AO_PIN = BATTLEBANG_LEFT_PIEZO_AO_PIN;
 static constexpr int PIEZO_RIGHT_AO_PIN = BATTLEBANG_RIGHT_PIEZO_AO_PIN;
