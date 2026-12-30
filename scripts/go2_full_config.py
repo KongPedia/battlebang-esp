@@ -60,6 +60,16 @@ def jetson_transport_name() -> str:
     return value
 
 
+def board_profile(config: dict, name: str) -> dict:
+    """Overrides for a board other than the body board, e.g. the 7-LED head board."""
+    if not name:
+        return {}
+    boards = config.get("boards", {})
+    if name not in boards:
+        raise ValueError(f"unknown Go2 Full board {name!r}; expected one of {sorted(boards)}")
+    return boards[name]
+
+
 def append_variant_identity_defines(
     defines: list[tuple[str, str]],
     variant_name: str,
@@ -134,6 +144,10 @@ def append_profile_defines(defines: list[tuple[str, str]], profile: dict) -> Non
         "ring_led_brightness": "BATTLEBANG_BUILD_RING_LED_BRIGHTNESS",
         "t1_do_pin": "BATTLEBANG_BUILD_T1_DO_PIN",
         "t2_do_pin": "BATTLEBANG_BUILD_T2_DO_PIN",
+        "hp_bar_group_count": "BATTLEBANG_HP_BAR_GROUP_COUNT",
+        "hp_bar_color_order": "BATTLEBANG_HP_BAR_COLOR_ORDER",
+        "max_hits": "BATTLEBANG_BUILD_MAX_HITS",
+        "piezo_enable_button_pin": "BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN",
         "piezo_ao_pin": "BATTLEBANG_BUILD_LEFT_PIEZO_AO_PIN",
         "piezo_left_pin": "BATTLEBANG_BUILD_LEFT_PIEZO_AO_PIN",
         "piezo_right_pin": "BATTLEBANG_BUILD_RIGHT_PIEZO_AO_PIN",
@@ -226,7 +240,8 @@ with CONFIG_PATH.open("r", encoding="utf-8") as f:
 variant_name = relay_variant_name()
 selected_transport = jetson_transport_name()
 relay_variant = load_relay_variant(variant_name)
-profile = deep_merge(config.get("defaults", {}), relay_variant)
+board_name = clean_string_value(project_option("custom_go2_full_board"))
+profile = deep_merge(deep_merge(config.get("defaults", {}), relay_variant), board_profile(config, board_name))
 defines: list[tuple[str, str]] = []
 append_variant_identity_defines(defines, variant_name, selected_transport)
 append_profile_defines(defines, profile)
@@ -261,6 +276,7 @@ print(
     "hardware=esp32dev-go2-full-button-relay-2ch-v1 "
     f"firmware=go2_full "
     f"blaster_variant={variant_name} "
+    f"board={board_name or 'body'} "
     f"blaster_relay1={profile.get('blaster_relay1_pin', 'default')} "
     f"blaster_relay2={profile.get('blaster_relay2_pin', 'default')} "
     f"blaster_relay_on={profile.get('blaster_relay_on_level', 'default')} "

@@ -31,5 +31,16 @@
     "blaster_fire_cooldown_ms": 0,
     "mqtt_topic_prefix": "battlebang/hit",
     "blaster_relay_delay1_ms": 150
+  },
+  "boards": {
+    "head": {
+      "piezo_channel_enable_mask": 1,
+      "piezo_enable_button_pin": -1,
+      "piezo_ao_threshold_raw": 900,
+      "piezo_ao_rearm_raw": 675,
+      "hp_bar_group_count": 7,
+      "hp_bar_color_order": 1,
+      "max_hits": 7
+    }
   }
 }

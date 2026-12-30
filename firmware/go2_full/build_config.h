@@ -375,6 +375,11 @@
 #define BATTLEBANG_HP_BAR_GROUP_COUNT 28
 #endif
 
+// 0: RGB, 1: GRB, 2: RBG, 3: GBR, 4: BRG, 5: BGR
+#ifndef BATTLEBANG_HP_BAR_COLOR_ORDER
+#define BATTLEBANG_HP_BAR_COLOR_ORDER 0
+#endif
+
 #ifndef BATTLEBANG_HP_BAR_MAX_GROUP_COUNT
 #define BATTLEBANG_HP_BAR_MAX_GROUP_COUNT 29
 #endif
@@ -439,6 +444,11 @@
 #define BATTLEBANG_PIEZO_AO_DEBUG_PERIOD_MS 1000
 #endif
 
+// -1: the board has no enable button, so piezo detection is on from boot.
+#ifndef BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN
+#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN 27
+#endif
+
 // bit 0=left, bit 1=right, bit 2=front.  Front remains wired in the firmware
 // contract but is disabled until the physical sensor is restored.
 #ifndef BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK
@@ -467,6 +477,7 @@ static constexpr int RING_LED_PIN = BATTLEBANG_RING_LED_PIN;
 static constexpr int RING_NUM_LEDS = BATTLEBANG_RING_NUM_LEDS;
 static constexpr uint8_t RING_LED_BRIGHTNESS = BATTLEBANG_RING_LED_BRIGHTNESS;
 static constexpr int HP_BAR_GROUP_COUNT = BATTLEBANG_HP_BAR_GROUP_COUNT;
+static constexpr uint8_t HP_BAR_COLOR_ORDER = BATTLEBANG_HP_BAR_COLOR_ORDER;
 static constexpr int HP_BAR_MAX_GROUP_COUNT = BATTLEBANG_HP_BAR_MAX_GROUP_COUNT;
 static constexpr int HP_BAR_LEDS_PER_GROUP = BATTLEBANG_HP_BAR_LEDS_PER_GROUP;
 static constexpr int HP_BAR_EXPECTED_LED_COUNT =
@@ -477,6 +488,7 @@ static constexpr uint32_t LED_SHOW_PERIOD_MS = 16;
 static constexpr uint32_t LED_BLINK_MS = 250;
 static constexpr uint32_t LED_DEAD_BLINK_MS = 300;
 
+static constexpr int PIEZO_ENABLE_BUTTON_PIN = BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN;
 static constexpr int PIEZO_DO_PIN = BATTLEBANG_T1_DO_PIN;
 static constexpr int PIEZO_LEFT_AO_PIN = BATTLEBANG_LEFT_PIEZO_AO_PIN;
 static constexpr int PIEZO_RIGHT_AO_PIN = BATTLEBANG_RIGHT_PIEZO_AO_PIN;

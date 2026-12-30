@@ -1,10 +1,13 @@
 """Native switch behavior plus firmware wiring; no hardware is accessed."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+BUILD_CONFIG = (ROOT / "firmware/go2_full/build_config.h").read_text()
+PROFILE = json.loads((ROOT / "firmware/go2_full/hardware_profile.json").read_text())
 MAIN = (ROOT / "firmware/go2_full/main.cpp").read_text()
 BUTTON_ADAPTER = (ROOT / "firmware/go2_full/pull_down_button/pull_down_button.cpp").read_text()
 
@@ -63,7 +66,8 @@ int main() {
 
 def test_toggle_gates_adc_and_discards_pending_capture_without_resetting_hp():
     assert "pinMode(pin_, INPUT_PULLDOWN)" in BUTTON_ADAPTER
-    assert "constexpr int PIEZO_ENABLE_BUTTON_PIN = 27;" in MAIN
+    assert "#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN 27" in BUILD_CONFIG
+    assert "piezo_enable_button_pin" not in PROFILE["defaults"]
     assert "PIEZO_DO_PIN != PIEZO_ENABLE_BUTTON_PIN" in MAIN
     toggle = MAIN.split("static void pollPiezoEnableButton(uint32_t now) {", 1)[
         1
@@ -87,3 +91,33 @@ def test_button_firmware_has_separate_release_series():
     assert 'VERSION="0.3.${GITHUB_RUN_NUMBER}-main"' in workflow
     assert 'VERSION="0.2.${GITHUB_RUN_NUMBER}-main"' in workflow
     assert 'if [[ "${{ matrix.id }}" == go2-full-* ]]; then\n            UPDATE_STABLE_LATEST="false"' in workflow
+
+
+def test_only_a_board_without_a_button_detects_hits_from_boot(tmp_path):
+    assert PROFILE["boards"]["head"]["piezo_enable_button_pin"] == -1
+    compiler = shutil.which("g++") or shutil.which("clang++")
+    assert compiler, "A native C++ compiler is required"
+    (tmp_path / "Arduino.h").write_text(
+        "#pragma once\n#include <stdint.h>\n"
+        "constexpr int INPUT_PULLDOWN = 9, HIGH = 1;\n"
+        "inline void pinMode(int, int) {}\ninline int digitalRead(int) { return 0; }\n"
+    )
+    source = tmp_path / "board.cpp"
+    source.write_text(r"""
+#include <cassert>
+#include "go2_full/pull_down_button/pull_down_button.cpp"
+int main() {
+  go2::PullDownButton body, head;
+  body.begin(27, 0);
+  head.begin(-1, 0);
+  assert(!body.enabled());
+  assert(head.enabled());
+  assert(!head.poll(1000) && head.enabled());
+}
+""")
+    binary = tmp_path / "board"
+    subprocess.run(
+        [compiler, "-std=c++17", "-I", str(tmp_path), "-I", str(ROOT / "firmware"), str(source), "-o", str(binary)],
+        check=True,
+    )
+    subprocess.run([str(binary)], check=True)

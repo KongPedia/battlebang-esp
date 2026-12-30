@@ -149,7 +149,6 @@ constexpr const char* OTA_REBOOT_KEY = "ota_reboot";
 constexpr const char* HP_MAX_CONFIG_NAMESPACE = "hp_max_cfg";
 constexpr const char* HP_MAX_CONFIG_KEY = "state";
 
-constexpr int PIEZO_ENABLE_BUTTON_PIN = 27;
 PiezoSensor piezoSensor;
 PullDownButton piezoEnableButton;
 
@@ -257,7 +256,7 @@ static bool applyLocalHit(uint32_t sequence, uint32_t now) {
 
 static void beginPiezoEnableButton() {
   piezoEnableButton.begin(PIEZO_ENABLE_BUTTON_PIN, millis());
-  barDisplay.setPiezoDetectionEnabled(false);
+  barDisplay.setPiezoDetectionEnabled(piezoEnableButton.enabled());
 }
 
 static void pollPiezoEnableButton(uint32_t now) {

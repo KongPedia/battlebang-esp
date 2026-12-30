@@ -33,6 +33,10 @@ button input, while main connects its toggle to piezo detection and the LEDs.
 | `esp32dev_go2_full_uart_2ch` | UART2 | GPIO22 + GPIO23 | `go2-full-uart-2ch` |
 | `esp32dev_go2_full_usb_2ch` | USB serial | GPIO22 + GPIO23 | `go2-full-usb-2ch` |
 
+머리 보드는 `esp32dev_go2_full_usb_2ch_head`로 빌드한다. 피에조 1개(GPIO32), LED 7개(GRB), HP 7, 임계값 900/재장전 675이고,
+피에조 켜기 버튼이 없어 부팅하면 바로 감지한다. 값은 `hardware_profile.json`의 `boards.head`에 있다. 릴리즈에는 포함되지 않으므로
+머리 보드에 `go2-full-usb-2ch` 릴리즈를 올리면 몸통 설정으로 바뀐다.
+
 The generic `esp32dev_go2_full` environment is USB serial with the two-channel
 relay profile.
 

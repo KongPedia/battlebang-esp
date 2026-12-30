@@ -467,7 +467,7 @@ RuntimeConfig runtimeConfigFromBuild() {
   config.hit.piezoAoRearmStableMs = HIT_REARM_STABLE_MS;
   config.hit.piezoChannelEnableMask = PIEZO_CHANNEL_ENABLE_MASK;
   config.hit.hpBarGroupCount = HP_BAR_GROUP_COUNT;
-  config.hit.hpBarColorOrder = 0;
+  config.hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;
   config.hit.maxHits = MAX_HITS;
   config.hit.hitFlashMs = HIT_FLASH_MS;
   config.blaster.blasterId = BLASTER_ID_VALUE;

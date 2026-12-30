@@ -5,10 +5,11 @@
 namespace go2 {
 
 // Volatile physical opt-in: never persist arming across reset or OTA.
+// A board without a button (pin -1) starts enabled instead.
 class PullDownButtonCore {
  public:
-  void begin(bool pressed, uint32_t now) {
-    enabled_ = false;
+  void begin(bool pressed, uint32_t now, bool enabled = false) {
+    enabled_ = enabled;
     rawPressed_ = stablePressed_ = pressed;
     releaseRequired_ = pressed;
     changedAt_ = now;
