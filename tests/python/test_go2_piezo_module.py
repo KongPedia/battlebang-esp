@@ -31,7 +31,7 @@ static PiezoSensorConfig config() {
   PiezoSensorConfig cfg;
   cfg.leftPin = 34; cfg.rightPin = 35; cfg.frontPin = 32; cfg.debugDoPin = -1;
   cfg.channelEnableMask = PIEZO_CHANNEL_LEFT | PIEZO_CHANNEL_RIGHT | PIEZO_CHANNEL_FRONT;
-  cfg.thresholdRaw = 2400; cfg.rearmRaw = 1800; cfg.captureWindowMs = 30;
+  cfg.thresholdRaw = 2400; cfg.rearmRaw = 1800; cfg.frontThresholdRaw = 2400; cfg.frontRearmRaw = 1800; cfg.captureWindowMs = 30;
   cfg.rearmStableMs = 30; cfg.hitCooldownMs = 0; cfg.debugPeriodMs = 1000;
   return cfg;
 }
@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   if (test == "front_unassigned") {
-    // Go2 Full default: front pin -1, so a set front mask bit must not enable it.
+    // Front pin -1, so a set front mask bit must not enable it.
     PiezoSensorConfig cfg = config();
     cfg.leftPin = 32; cfg.rightPin = 33; cfg.frontPin = -1;
     PiezoSensorCore core; core.begin(cfg, true, initial, 0);
@@ -103,6 +103,28 @@ int main(int argc, char** argv) {
     assert(core.processSample(sample(2900, 2950, 2850), 230, out));
     assert(out.targetId == 2 && out.peakRaw == 3000 && out.thresholdRaw == 2400);
     assert(out.eventTsMs == 200 && std::strcmp(out.source, "piezo:right") == 0);
+    return 0;
+  }
+  if (test == "weak_front") {
+    PiezoSensorConfig cfg = config(); cfg.frontThresholdRaw = 900; cfg.frontRearmRaw = 675;
+    PiezoSensorCore core; core.begin(cfg, true, initial, 0); qualify_and_arm(core);
+    // Both just below their own thresholds: no hit.
+    assert(!core.processSample(sample(2399, 100, 899), 200, out));
+    assert(!core.diagnostics().capturing);
+    // A neck hit wins over a larger body reading that is below 2400.
+    assert(!core.processSample(sample(1700, 100, 950), 210, out));
+    assert(core.processSample(sample(1700, 100, 800), 240, out));
+    assert(out.targetId == 3 && out.peakRaw == 950 && out.thresholdRaw == 900);
+    // 800 is quiet for the body but not for the neck, so it must not rearm.
+    assert(!core.processSample(sample(100, 100, 800), 250, out));
+    assert(!core.processSample(sample(100, 100, 800), 290, out));
+    assert(!core.diagnostics().armed);
+    assert(!core.processSample(sample(100, 100, 600), 300, out));
+    assert(!core.processSample(sample(100, 100, 600), 330, out));
+    assert(core.diagnostics().armed);
+    assert(!core.processSample(sample(2500, 100, 600), 340, out));
+    assert(core.processSample(sample(2500, 100, 600), 370, out));
+    assert(out.targetId == 1 && out.peakRaw == 2500 && out.thresholdRaw == 2400);
     return 0;
   }
   if (test == "cooldown") {
@@ -177,7 +199,7 @@ int main(int argc, char** argv) {
 
 @pytest.mark.parametrize(
     "case",
-    ("off", "qualify", "mask_invalid", "front_unassigned", "peak", "cooldown", "toggle", "wrap", "diagnostics"),
+    ("off", "qualify", "mask_invalid", "front_unassigned", "peak", "weak_front", "cooldown", "toggle", "wrap", "diagnostics"),
 )
 def test_extracted_piezo_core_preserves_pr59_behavior(piezo_core_binary: Path, case: str) -> None:
     subprocess.run([str(piezo_core_binary), case], check=True)

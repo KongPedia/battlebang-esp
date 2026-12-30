@@ -60,16 +60,6 @@ def jetson_transport_name() -> str:
     return value
 
 
-def board_profile(config: dict, name: str) -> dict:
-    """Overrides for a board other than the body board, e.g. the 7-LED head board."""
-    if not name:
-        return {}
-    boards = config.get("boards", {})
-    if name not in boards:
-        raise ValueError(f"unknown Go2 Full board {name!r}; expected one of {sorted(boards)}")
-    return boards[name]
-
-
 def append_variant_identity_defines(
     defines: list[tuple[str, str]],
     variant_name: str,
@@ -155,6 +145,8 @@ def append_profile_defines(defines: list[tuple[str, str]], profile: dict) -> Non
         "piezo_channel_enable_mask": "BATTLEBANG_BUILD_PIEZO_CHANNEL_ENABLE_MASK",
         "piezo_ao_threshold_raw": "BATTLEBANG_BUILD_PIEZO_AO_THRESHOLD_RAW",
         "piezo_ao_rearm_raw": "BATTLEBANG_BUILD_PIEZO_AO_REARM_RAW",
+        "piezo_front_threshold_raw": "BATTLEBANG_PIEZO_FRONT_THRESHOLD_RAW",
+        "piezo_front_rearm_raw": "BATTLEBANG_PIEZO_FRONT_REARM_RAW",
         "piezo_ao_capture_window_ms": "BATTLEBANG_BUILD_PIEZO_AO_CAPTURE_WINDOW_MS",
         "piezo_ao_debug_period_ms": "BATTLEBANG_BUILD_PIEZO_AO_DEBUG_PERIOD_MS",
         "blaster_relay1_pin": "BATTLEBANG_BUILD_BLASTER_RELAY1_PIN",
@@ -240,8 +232,7 @@ with CONFIG_PATH.open("r", encoding="utf-8") as f:
 variant_name = relay_variant_name()
 selected_transport = jetson_transport_name()
 relay_variant = load_relay_variant(variant_name)
-board_name = clean_string_value(project_option("custom_go2_full_board"))
-profile = deep_merge(deep_merge(config.get("defaults", {}), relay_variant), board_profile(config, board_name))
+profile = deep_merge(config.get("defaults", {}), relay_variant)
 defines: list[tuple[str, str]] = []
 append_variant_identity_defines(defines, variant_name, selected_transport)
 append_profile_defines(defines, profile)
@@ -265,6 +256,8 @@ print(
     f"piezo_front={profile.get('piezo_front_pin', 'default')} "
     f"ao_threshold={profile.get('piezo_ao_threshold_raw', 'default')} "
     f"ao_rearm={profile.get('piezo_ao_rearm_raw', 'default')} "
+    f"front_threshold={profile.get('piezo_front_threshold_raw', 'default')} "
+    f"front_rearm={profile.get('piezo_front_rearm_raw', 'default')} "
     f"offline_queue={profile.get('offline_hit_queue_capacity', 'default')} "
     f"led_pin={profile.get('led_pin', 'default')} "
     f"num_leds={profile.get('num_leds', 'default')} "
@@ -276,7 +269,6 @@ print(
     "hardware=esp32dev-go2-full-button-relay-2ch-v1 "
     f"firmware=go2_full "
     f"blaster_variant={variant_name} "
-    f"board={board_name or 'body'} "
     f"blaster_relay1={profile.get('blaster_relay1_pin', 'default')} "
     f"blaster_relay2={profile.get('blaster_relay2_pin', 'default')} "
     f"blaster_relay_on={profile.get('blaster_relay_on_level', 'default')} "

@@ -10,9 +10,9 @@ RUNTIME_CONFIG = (ROOT / "firmware/go2_full/config/runtime_config.cpp").read_tex
 BUILD_SCRIPT = (ROOT / "scripts/go2_full_config.py").read_text()
 
 
-def test_front_channel_is_retained_but_disabled_by_default() -> None:
-    assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN -1" in BUILD_CONFIG
-    assert "#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x03" in BUILD_CONFIG
+def test_neck_and_both_body_channels_are_on_by_default() -> None:
+    assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN 32" in BUILD_CONFIG
+    assert "#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x07" in BUILD_CONFIG
     assert "PIEZO_CHANNEL_FRONT = 0x04" in PIEZO_HEADER
 
 
@@ -20,8 +20,8 @@ def test_channels_must_qualify_independently_before_peak_selection() -> None:
     assert "struct ChannelState" in PIEZO_HEADER
     assert "state.qualified = true;" in PIEZO_SOURCE
     assert "left_.qualified && sample.left >= 0" in PIEZO_SOURCE
-    assert "right_.qualified && sample.right > sample.raw" in PIEZO_SOURCE
-    assert "front_.qualified && sample.front > sample.raw" in PIEZO_SOURCE
+    assert "right_.qualified && stronger(sample.right" in PIEZO_SOURCE
+    assert "front_.qualified && stronger(sample.front" in PIEZO_SOURCE
     assert "channelEnabled(PIEZO_CHANNEL_LEFT)" in PIEZO_SOURCE
     assert "channelEnabled(PIEZO_CHANNEL_FRONT)" in PIEZO_SOURCE
     assert PIEZO_SOURCE.index("qualifyChannel(left_") < PIEZO_SOURCE.index(

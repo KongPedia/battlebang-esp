@@ -167,6 +167,8 @@ static PiezoSensorConfig currentPiezoSensorConfig() {
   config.channelEnableMask = runtimeConfig.hit.piezoChannelEnableMask;
   config.thresholdRaw = runtimeConfig.hit.piezoAoThresholdRaw;
   config.rearmRaw = runtimeConfig.hit.piezoAoRearmRaw;
+  config.frontThresholdRaw = PIEZO_FRONT_THRESHOLD_RAW;
+  config.frontRearmRaw = PIEZO_FRONT_REARM_RAW;
   config.captureWindowMs = runtimeConfig.hit.piezoAoCaptureWindowMs;
   config.rearmStableMs = runtimeConfig.hit.piezoAoRearmStableMs;
   config.hitCooldownMs = runtimeConfig.hit.hitCooldownMs;
@@ -657,6 +659,7 @@ static void addHitTuningStatus(JsonObject doc) {
   right["raw"] = piezoDiagnostics.right.raw;
   JsonObject front = channels.createNestedObject("front");
   front["pin"] = PIEZO_FRONT_AO_PIN;
+  front["threshold_raw"] = PIEZO_FRONT_THRESHOLD_RAW;
   front["enabled"] = piezoDiagnostics.front.enabled;
   front["qualified"] = piezoDiagnostics.front.qualified;
   front["raw"] = piezoDiagnostics.front.raw;

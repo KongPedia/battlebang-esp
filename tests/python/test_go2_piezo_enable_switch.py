@@ -66,8 +66,8 @@ int main() {
 
 def test_toggle_gates_adc_and_discards_pending_capture_without_resetting_hp():
     assert "pinMode(pin_, INPUT_PULLDOWN)" in BUTTON_ADAPTER
-    assert "#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN 27" in BUILD_CONFIG
-    assert "piezo_enable_button_pin" not in PROFILE["defaults"]
+    assert "#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN -1" in BUILD_CONFIG
+    assert PROFILE["defaults"]["piezo_enable_button_pin"] == -1
     assert "PIEZO_DO_PIN != PIEZO_ENABLE_BUTTON_PIN" in MAIN
     toggle = MAIN.split("static void pollPiezoEnableButton(uint32_t now) {", 1)[
         1
@@ -94,7 +94,6 @@ def test_button_firmware_has_separate_release_series():
 
 
 def test_only_a_board_without_a_button_detects_hits_from_boot(tmp_path):
-    assert PROFILE["boards"]["head"]["piezo_enable_button_pin"] == -1
     compiler = shutil.which("g++") or shutil.which("clang++")
     assert compiler, "A native C++ compiler is required"
     (tmp_path / "Arduino.h").write_text(
@@ -107,12 +106,12 @@ def test_only_a_board_without_a_button_detects_hits_from_boot(tmp_path):
 #include <cassert>
 #include "go2_full/pull_down_button/pull_down_button.cpp"
 int main() {
-  go2::PullDownButton body, head;
-  body.begin(27, 0);
-  head.begin(-1, 0);
-  assert(!body.enabled());
-  assert(head.enabled());
-  assert(!head.poll(1000) && head.enabled());
+  go2::PullDownButton with_button, without_button;
+  with_button.begin(27, 0);
+  without_button.begin(-1, 0);
+  assert(!with_button.enabled());
+  assert(without_button.enabled());
+  assert(!without_button.poll(1000) && without_button.enabled());
 }
 """)
     binary = tmp_path / "board"

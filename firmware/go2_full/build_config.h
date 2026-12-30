@@ -344,7 +344,7 @@
 #endif
 
 #ifndef BATTLEBANG_MAX_HITS
-#define BATTLEBANG_MAX_HITS 14
+#define BATTLEBANG_MAX_HITS 7
 #endif
 
 #ifndef BATTLEBANG_HIT_FLASH_MS
@@ -372,12 +372,12 @@
 #endif
 
 #ifndef BATTLEBANG_HP_BAR_GROUP_COUNT
-#define BATTLEBANG_HP_BAR_GROUP_COUNT 28
+#define BATTLEBANG_HP_BAR_GROUP_COUNT 7
 #endif
 
 // 0: RGB, 1: GRB, 2: RBG, 3: GBR, 4: BRG, 5: BGR
 #ifndef BATTLEBANG_HP_BAR_COLOR_ORDER
-#define BATTLEBANG_HP_BAR_COLOR_ORDER 0
+#define BATTLEBANG_HP_BAR_COLOR_ORDER 1
 #endif
 
 #ifndef BATTLEBANG_HP_BAR_MAX_GROUP_COUNT
@@ -413,7 +413,7 @@
 #endif
 
 #ifndef BATTLEBANG_LEFT_PIEZO_AO_PIN
-#define BATTLEBANG_LEFT_PIEZO_AO_PIN 32
+#define BATTLEBANG_LEFT_PIEZO_AO_PIN 34
 #endif
 
 #ifndef BATTLEBANG_RIGHT_PIEZO_AO_PIN
@@ -421,7 +421,7 @@
 #endif
 
 #ifndef BATTLEBANG_FRONT_PIEZO_AO_PIN
-#define BATTLEBANG_FRONT_PIEZO_AO_PIN -1
+#define BATTLEBANG_FRONT_PIEZO_AO_PIN 32
 #endif
 
 #ifndef BATTLEBANG_PIEZO_AO_PIN
@@ -436,6 +436,15 @@
 #define BATTLEBANG_PIEZO_AO_REARM_RAW 1800
 #endif
 
+// The front channel is the neck/head piezo; it reads weaker than the body ones.
+#ifndef BATTLEBANG_PIEZO_FRONT_THRESHOLD_RAW
+#define BATTLEBANG_PIEZO_FRONT_THRESHOLD_RAW 900
+#endif
+
+#ifndef BATTLEBANG_PIEZO_FRONT_REARM_RAW
+#define BATTLEBANG_PIEZO_FRONT_REARM_RAW 675
+#endif
+
 #ifndef BATTLEBANG_PIEZO_AO_CAPTURE_WINDOW_MS
 #define BATTLEBANG_PIEZO_AO_CAPTURE_WINDOW_MS 30
 #endif
@@ -446,13 +455,12 @@
 
 // -1: the board has no enable button, so piezo detection is on from boot.
 #ifndef BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN
-#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN 27
+#define BATTLEBANG_PIEZO_ENABLE_BUTTON_PIN -1
 #endif
 
-// bit 0=left, bit 1=right, bit 2=front.  Front remains wired in the firmware
-// contract but is disabled until the physical sensor is restored.
+// bit 0=left, bit 1=right, bit 2=front (neck/head).
 #ifndef BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK
-#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x03
+#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x07
 #endif
 
 namespace go2 {
@@ -498,6 +506,8 @@ static constexpr int T1_DO = PIEZO_DO_PIN;
 static constexpr int T2_DO = BATTLEBANG_T2_DO_PIN;
 static constexpr int PIEZO_AO_THRESHOLD_RAW = BATTLEBANG_PIEZO_AO_THRESHOLD_RAW;
 static constexpr int PIEZO_AO_REARM_RAW = BATTLEBANG_PIEZO_AO_REARM_RAW;
+static constexpr int PIEZO_FRONT_THRESHOLD_RAW = BATTLEBANG_PIEZO_FRONT_THRESHOLD_RAW;
+static constexpr int PIEZO_FRONT_REARM_RAW = BATTLEBANG_PIEZO_FRONT_REARM_RAW;
 static constexpr uint32_t PIEZO_AO_CAPTURE_WINDOW_MS =
     BATTLEBANG_PIEZO_AO_CAPTURE_WINDOW_MS;
 static constexpr uint32_t PIEZO_AO_DEBUG_PERIOD_MS =
@@ -545,6 +555,9 @@ static_assert(PIEZO_AO_REARM_RAW >= 0,
               "piezo AO rearm raw must be non-negative");
 static_assert(PIEZO_AO_REARM_RAW < PIEZO_AO_THRESHOLD_RAW,
               "piezo AO rearm raw must be below threshold");
+static_assert(PIEZO_FRONT_REARM_RAW >= 0 && PIEZO_FRONT_REARM_RAW < PIEZO_FRONT_THRESHOLD_RAW &&
+                  PIEZO_FRONT_THRESHOLD_RAW <= 4095,
+              "front piezo threshold must fit 12-bit ADC and stay above its rearm raw");
 static_assert(PIEZO_AO_CAPTURE_WINDOW_MS > 0,
               "piezo AO capture window must be positive");
 static_assert(PIEZO_AO_DEBUG_PERIOD_MS > 0,

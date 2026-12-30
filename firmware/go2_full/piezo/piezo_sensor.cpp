@@ -68,7 +68,7 @@ void PiezoSensor::begin(const PiezoSensorConfig& config, bool enabled, uint32_t 
     BB_DEBUG_SERIAL.println("[PIEZO AO] disabled: no enabled channel has a valid pin");
     return;
   }
-  BB_DEBUG_SERIAL.printf("[PIEZO AO] ADC threshold mode mask=%u left=%d right=%d front=%d pulldown=%u/%u/%u threshold=%d rearm_raw=%d capture_window_ms=%lu cooldown_ms=%lu debug_period_ms=%lu initial_raw=%d left_raw=%d right_raw=%d front_raw=%d do_pin=%d do=%d\n",
+  BB_DEBUG_SERIAL.printf("[PIEZO AO] ADC threshold mode mask=%u left=%d right=%d front=%d pulldown=%u/%u/%u threshold=%d rearm_raw=%d front_threshold=%d front_rearm_raw=%d capture_window_ms=%lu cooldown_ms=%lu debug_period_ms=%lu initial_raw=%d left_raw=%d right_raw=%d front_raw=%d do_pin=%d do=%d\n",
                          config.channelEnableMask,
                          config.leftPin,
                          config.rightPin,
@@ -78,6 +78,8 @@ void PiezoSensor::begin(const PiezoSensorConfig& config, bool enabled, uint32_t 
                          front_.pulldown ? 1U : 0U,
                          config.thresholdRaw,
                          config.rearmRaw,
+                         config.frontThresholdRaw,
+                         config.frontRearmRaw,
                          (unsigned long)config.captureWindowMs,
                          (unsigned long)config.hitCooldownMs,
                          (unsigned long)config.debugPeriodMs,
@@ -128,7 +130,7 @@ bool PiezoSensor::poll(uint32_t now, PiezoHitCandidate& candidate) {
                            events.sample.left,
                            events.sample.right,
                            events.sample.front,
-                           core_.config().thresholdRaw,
+                           events.sample.thresholdRaw,
                            (unsigned long)now,
                            readDebugDoLevel());
   }
