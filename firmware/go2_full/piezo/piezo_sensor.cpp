@@ -50,7 +50,6 @@ int PiezoSensor::readInput(const Input& input) {
 }
 
 void PiezoSensor::begin(const PiezoSensorConfig& config, bool enabled, uint32_t now) {
-  analogReadResolution(12);
   adc1_config_width(ADC_WIDTH_BIT_12);
   left_ = configureInput(config, PIEZO_CHANNEL_LEFT, config.leftPin);
   right_ = configureInput(config, PIEZO_CHANNEL_RIGHT, config.rightPin);

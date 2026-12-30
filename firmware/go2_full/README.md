@@ -109,13 +109,16 @@ Any piezo pin may stay open, because all three have an internal pull-down.
 **Keep Wi-Fi unconfigured when the neck piezo is used.** GPIO25 is on ADC2,
 which cannot be read while Wi-Fi is on. The neck piezo then reports no hits and
 its status shows `raw: -1`. The body piezos keep working. Without stored
-Wi-Fi settings the firmware never turns Wi-Fi on.
+Wi-Fi settings the firmware never turns Wi-Fi on. `provision.py` always stores
+Wi-Fi settings, so do not provision a robot that has the neck piezo.
 
 An ESP that ran older firmware keeps its stored settings (for example the
 neck piezo disabled, 28 LED columns, 14 HP), and those win over the defaults. Erase it once
 when you install it. The erase also removes the stored identity, Wi-Fi and MQTT
-settings, so provision again if the board uses them. Start from the current
-`.env.go2_full.example`: an old `.env.go2_full` writes the old values back.
+settings. A robot linked to its Jetson by USB or UART2 needs none of them. Only
+a robot without the neck piezo that uses MQTT has to be provisioned again. Start
+from the current `.env.go2_full.example`, because an old `.env.go2_full` writes
+the old values back.
 
 ```bash
 pio run -e esp32dev_go2_full_usb_2ch -t erase --upload-port /dev/cu.usbserial-XXXX
@@ -127,7 +130,7 @@ Use `esp32dev_go2_full_uart_2ch` in both commands when the Jetson link is UART2.
 An app-only update (`bin/upload_esp.sh` or OTA) keeps stored settings, and
 `clear-config` keeps the piezo mask, LED count and colour order.
 
-### Piezo enable button
+### Piezo on/off button
 
 Piezo detection is ON after every boot or OTA restart, so a robot without the
 button also works. Wire the button module as **S -> GPIO27, V -> 3.3 V,
@@ -141,7 +144,7 @@ pull-down; GPIO34-39 have none and float when the connector is open. The
 firmware configures the attenuation first, then enables the pull-down, and
 samples with `adc1_get_raw()`/`adc2_get_raw()` (not `analogRead()`, which would clear the pull).
 The weak internal pull-down is not a substitute for suitable external bias and
-protection. Disable absent piezo channels with
+protection. If an open channel still reports hits, turn it off with
 `GO2_FULL_PIEZO_CHANNEL_ENABLE_MASK`; the GPIO27 pull-down does not stabilize
 the ADC inputs.
 

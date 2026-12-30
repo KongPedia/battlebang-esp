@@ -27,6 +27,8 @@ def test_neck_and_both_body_channels_are_on_by_default() -> None:
     assert {key: defaults[key] for key in expected} == expected
     assert "config.frontThresholdRaw = PIEZO_FRONT_THRESHOLD_RAW;" in MAIN
     assert "config.frontRearmRaw = PIEZO_FRONT_REARM_RAW;" in MAIN
+    assert RUNTIME_CONFIG.count("hpBarColorOrder > 5) hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;") == 1
+    assert "config.hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;" in RUNTIME_CONFIG
 
 
 def test_channels_must_qualify_independently_before_peak_selection() -> None:
