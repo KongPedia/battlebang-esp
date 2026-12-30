@@ -5,10 +5,9 @@
 > 이전 `0.3.39-usb-upload`는 02번에서 `loopTask` 스택 오류로 부팅에 실패한 immutable audit 기록입니다.
 > 해당 버전은 사용하지 마세요.
 
-> **배선 변경:** 머리 피에조를 더한 버전부터 GPIO32는 머리 피에조, GPIO25는 몸통 왼쪽 피에조입니다.
-> 몸통 왼쪽 피에조가 GPIO32에 꽂힌 보드는 업로드 전에 선을 GPIO25로 옮기세요.
-> 예전 펌웨어를 쓰던 ESP는 저장값(LED 28칸, HP 14, 머리 채널 꺼짐)이 남으므로 app-only 업로드로는 새 설정이 되지 않습니다.
-> [이식 절차](../firmware/go2_full/README.md#moving-to-another-robot)대로 한 번 지우고 설치하세요.
+> **머리 피에조:** 머리 피에조를 더한 버전부터 GPIO25가 머리 피에조입니다. 몸통 피에조(GPIO32, GPIO33) 배선은 그대로입니다.
+> 예전 펌웨어를 쓰던 ESP는 저장값(LED 28칸, HP 14, 머리 채널 꺼짐)이 남으므로 app-only 업로드로는 머리 피에조가 켜지지 않습니다.
+> 머리를 달 때는 [이식 절차](../firmware/go2_full/README.md#moving-to-another-robot)대로 한 번 지우고 설치하세요.
 
 ## 지원 범위
 

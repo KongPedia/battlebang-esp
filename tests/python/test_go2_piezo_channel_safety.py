@@ -12,7 +12,7 @@ BUILD_SCRIPT = (ROOT / "scripts/go2_full_config.py").read_text()
 
 
 def test_neck_and_both_body_channels_are_on_by_default() -> None:
-    assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN 32" in BUILD_CONFIG
+    assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN 25" in BUILD_CONFIG
     assert "#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x07" in BUILD_CONFIG
     assert "PIEZO_CHANNEL_FRONT = 0x04" in PIEZO_HEADER
     defaults = json.loads((ROOT / "firmware/go2_full/hardware_profile.json").read_text())["defaults"]

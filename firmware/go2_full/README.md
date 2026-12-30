@@ -74,7 +74,7 @@ Shared pins and limits are defined in `hardware_profile.json`.
 
 - HP bar: GPIO18, 7 LEDs by default, up to 87 WS2812B addresses
 - Blaster state ring: GPIO4, 40 LEDs
-- piezo ADC: neck/head (`front`) GPIO32, body right GPIO33, body left GPIO25 (ADC2)
+- piezo ADC: body left GPIO32, body right GPIO33, neck/head (`front`) GPIO25 (ADC2)
 - piezo on/off button: GPIO27, active HIGH, `INPUT_PULLDOWN`
 - relay: GPIO23 flywheel + GPIO22 chain, active HIGH
 
@@ -92,9 +92,9 @@ There is one firmware. Wire the board like this and no per-robot setting is need
 
 | Part | Pin | Hit threshold / rearm |
 | --- | --- | --- |
-| Neck/head piezo (reported as `front`) | GPIO32 | 900 / 675 |
+| Neck/head piezo (reported as `front`) | GPIO25 | 900 / 675 |
+| Body left piezo | GPIO32 | 2400 / 1800 |
 | Body right piezo | GPIO33 | 2400 / 1800 |
-| Body left piezo | GPIO25 | 2400 / 1800 |
 | HP LED data (7 LEDs, GRB) | GPIO18 | |
 | Flywheel relay | GPIO23 | |
 | Chain relay | GPIO22 | |
@@ -106,15 +106,16 @@ The body threshold is stored in NVS. The neck threshold is a build value in
 
 Any piezo pin may stay open, because all three have an internal pull-down.
 
-**Keep Wi-Fi unconfigured when the body left piezo is used.** GPIO25 is on ADC2,
-which cannot be read while Wi-Fi is on. The left piezo then reports no hits and
-its status shows `raw: -1`. The other two piezos keep working. Without stored
+**Keep Wi-Fi unconfigured when the neck piezo is used.** GPIO25 is on ADC2,
+which cannot be read while Wi-Fi is on. The neck piezo then reports no hits and
+its status shows `raw: -1`. The body piezos keep working. Without stored
 Wi-Fi settings the firmware never turns Wi-Fi on.
 
 An ESP that ran older firmware keeps its stored settings (for example the
 neck piezo disabled, 28 LED columns, 14 HP), and those win over the defaults. Erase it once
 when you install it. The erase also removes the stored identity, Wi-Fi and MQTT
-settings, so provision again if the board uses them:
+settings, so provision again if the board uses them. Start from the current
+`.env.go2_full.example`: an old `.env.go2_full` writes the old values back.
 
 ```bash
 pio run -e esp32dev_go2_full_usb_2ch -t erase --upload-port /dev/cu.usbserial-XXXX

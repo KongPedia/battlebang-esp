@@ -942,8 +942,8 @@ def test_go2_host_provisioning_scripts_generate_standard_runtime_json_without_re
 def test_go2_piezo_threshold_defaults_match_btb782_three_channel_script() -> None:
     for firmware, _bar_cpp, build_config, robots_json in HP_BAR_FIRMWARES:
         defaults = json.loads(robots_json.read_text())["defaults"]
-        # Go2 Full keeps the neck/head piezo on GPIO32 as its front channel.
-        left, right, front = (25, 33, 32) if firmware == "go2_full" else (34, 35, 32)
+        # Go2 Full has the neck/head piezo on GPIO25 as its front channel.
+        left, right, front = (32, 33, 25) if firmware == "go2_full" else (34, 35, 32)
         assert defaults["piezo_left_pin"] == left, firmware
         assert defaults["piezo_right_pin"] == right, firmware
         assert defaults["piezo_front_pin"] == front, firmware
