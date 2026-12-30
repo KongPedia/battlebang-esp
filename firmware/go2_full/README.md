@@ -144,8 +144,7 @@ pull-down; GPIO34-39 have none and float when the connector is open. The
 firmware configures the attenuation first, then enables the pull-down, and
 samples with `adc1_get_raw()`/`adc2_get_raw()` (not `analogRead()`, which would clear the pull).
 The weak internal pull-down is not a substitute for suitable external bias and
-protection. If an open channel still reports hits, turn it off with
-`GO2_FULL_PIEZO_CHANNEL_ENABLE_MASK`; the GPIO27 pull-down does not stabilize
+protection. If an open channel still reports hits, tie its pin to GND; the GPIO27 pull-down does not stabilize
 the ADC inputs.
 
 ## Jetson packet protocol
