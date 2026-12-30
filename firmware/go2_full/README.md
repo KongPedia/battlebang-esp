@@ -72,10 +72,10 @@ The existing gameplay wire contracts remain unchanged:
 
 Shared pins and limits are defined in `hardware_profile.json`.
 
-- HP bar: GPIO18, up to 87 WS2812B addresses
+- HP bar: GPIO18, 7 LEDs by default, up to 87 WS2812B addresses
 - Blaster state ring: GPIO4, 40 LEDs
-- piezo ADC: left GPIO32 (ADC1_CH4), right GPIO33 (ADC1_CH5); front channel unassigned (`-1`)
-- piezo enable button: GPIO27, active HIGH, `INPUT_PULLDOWN`
+- piezo ADC: body left GPIO32, body right GPIO33, neck/head (`front`) GPIO25 (ADC2)
+- piezo on/off button: GPIO27, active HIGH, `INPUT_PULLDOWN`
 - relay: GPIO23 flywheel + GPIO22 chain, active HIGH
 
 The two-channel relay pins and active-HIGH polarity are fixed build-time safety
@@ -86,23 +86,65 @@ a reviewed matching build profile and verified safe-OFF/output isolation. Identi
 OTA policy, piezo tuning, HP bar tuning, and fire timing are NVS-backed.
 `local_secrets.h` is not read by default; use the NVS provisioning path above.
 
-### Piezo enable button
+### Moving to another robot
 
-Piezo ADC detection starts OFF after every boot or OTA restart. Wire the button
-module as **S -> GPIO27, V -> 3.3 V, G -> GND**. An external pull-down belongs
-between S and GND. A press toggles detection after 50 ms debounce; a button held
-at boot must be released and pressed again. Toggling clears a pending ADC peak
-and requires fresh quiet qualification, while UART HP/fire commands remain
-available. The enabled state is deliberately not persisted or remotely armed.
+There is one firmware. Wire the board like this and no per-robot setting is needed:
 
-The piezo AO inputs use GPIO32/GPIO33 because they have an internal RTC
+| Part | Pin | Hit threshold / rearm |
+| --- | --- | --- |
+| Neck/head piezo (reported as `front`) | GPIO25 | 900 / 675 |
+| Body left piezo | GPIO32 | 2400 / 1800 |
+| Body right piezo | GPIO33 | 2400 / 1800 |
+| HP LED data (7 LEDs, GRB) | GPIO18 | |
+| Flywheel relay | GPIO23 | |
+| Chain relay | GPIO22 | |
+| Piezo on/off button (optional) | GPIO27 | |
+
+The robot has 7 HP and detects hits from boot; every piezo takes from the same HP.
+The body threshold is stored in NVS. The neck threshold is a build value in
+`hardware_profile.json` (`piezo_front_*`).
+
+Any piezo pin may stay open, because all three have an internal pull-down.
+
+**Keep Wi-Fi unconfigured when the neck piezo is used.** GPIO25 is on ADC2,
+which cannot be read while Wi-Fi is on. The neck piezo then reports no hits and
+its status shows `raw: -1`. The body piezos keep working. Without stored
+Wi-Fi settings the firmware never turns Wi-Fi on. `provision.py` always stores
+Wi-Fi settings, so do not provision a robot that has the neck piezo.
+
+An ESP that ran older firmware keeps its stored settings (for example the
+neck piezo disabled, 28 LED columns, 14 HP), and those win over the defaults. Erase it once
+when you install it. The erase also removes the stored identity, Wi-Fi and MQTT
+settings. A robot linked to its Jetson by USB or UART2 needs none of them. Only
+a robot without the neck piezo that uses MQTT has to be provisioned again. Start
+from the current `.env.go2_full.example`, because an old `.env.go2_full` writes
+the old values back.
+
+```bash
+pio run -e esp32dev_go2_full_usb_2ch -t erase --upload-port /dev/cu.usbserial-XXXX
+pio run -e esp32dev_go2_full_usb_2ch -t upload --upload-port /dev/cu.usbserial-XXXX
+```
+
+Use `esp32dev_go2_full_uart_2ch` in both commands when the Jetson link is UART2.
+
+An app-only update (`bin/upload_esp.sh` or OTA) keeps stored settings, and
+`clear-config` keeps the piezo mask, LED count and colour order.
+
+### Piezo on/off button
+
+Piezo detection is ON after every boot or OTA restart, so a robot without the
+button also works. Wire the button module as **S -> GPIO27, V -> 3.3 V,
+G -> GND**. A press toggles detection after 50 ms debounce; a button held at
+boot must be released and pressed again. Toggling clears a pending ADC peak and
+requires fresh quiet qualification, while UART HP/fire commands remain
+available. The state is deliberately not persisted.
+
+The piezo inputs use GPIO25/GPIO32/GPIO33 because they have an internal RTC
 pull-down; GPIO34-39 have none and float when the connector is open. The
-firmware configures ADC1 attenuation first, then enables the pull-down, and
-samples with `adc1_get_raw()` (not `analogRead()`, which would clear the pull).
+firmware configures the attenuation first, then enables the pull-down, and
+samples with `adc1_get_raw()`/`adc2_get_raw()` (not `analogRead()`, which would clear the pull).
 The weak internal pull-down is not a substitute for suitable external bias and
-protection. The front channel has no free pull-down ADC1 pin and stays
-unavailable even if its mask bit is set. Disable absent piezo channels with
-`GO2_FULL_PIEZO_CHANNEL_ENABLE_MASK`; the GPIO27 pull-down does not stabilize
+protection. If an open channel still reports hits, tie its pin to GND; the GPIO27 pull-down does not stabilize
 the ADC inputs.
 
 ## Jetson packet protocol

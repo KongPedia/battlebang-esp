@@ -7,35 +7,25 @@
 #include "go2_full/debug_serial.h"
 
 namespace go2 {
-namespace {
-
-// ADC1 channel for a GPIO, or -1 when the pin is not on ADC1 (ADC2 or none).
-int8_t adc1ChannelForPin(int pin) {
-  if (pin < 0) return -1;
-  const int8_t channel = digitalPinToAnalogChannel(static_cast<uint8_t>(pin));
-  return (channel >= 0 && channel < SOC_ADC_MAX_CHANNEL_NUM) ? channel : -1;
-}
-
-}  // namespace
 
 PiezoSensor::Input PiezoSensor::configureInput(const PiezoSensorConfig& config,
                                                uint8_t channel,
                                                int pin) {
   Input input;
   if ((config.channelEnableMask & channel) == 0 || pin < 0) return input;
-  input.adc1Channel = adc1ChannelForPin(pin);
-  if (input.adc1Channel < 0) {
-    // Not an ADC1 pin: keep the previous Arduino analogRead path.
-    pinMode(pin, INPUT);
-#if defined(ADC_11db)
-    analogSetPinAttenuation(pin, ADC_11db);
-#endif
-    return input;
-  }
-  // adc1_config_channel_atten() reinitializes the RTC pad and clears pulls, so
-  // the pull-down must be applied after it. Sampling then uses adc1_get_raw(),
+  // Arduino numbers ADC2 channels after the ADC1 ones.
+  const int8_t analogChannel = digitalPinToAnalogChannel(static_cast<uint8_t>(pin));
+  if (analogChannel < 0) return input;
+  // Setting the attenuation reinitializes the RTC pad and clears pulls, so the
+  // pull-down must be applied after it. Sampling then uses adc1/adc2_get_raw(),
   // which leaves the pad pulls untouched (analogRead/pinMode would clear them).
-  adc1_config_channel_atten(static_cast<adc1_channel_t>(input.adc1Channel), ADC_ATTEN_DB_12);  // == ADC_11db (3)
+  if (analogChannel < SOC_ADC_MAX_CHANNEL_NUM) {
+    input.adc1Channel = analogChannel;
+    adc1_config_channel_atten(static_cast<adc1_channel_t>(input.adc1Channel), ADC_ATTEN_DB_12);  // == ADC_11db (3)
+  } else {
+    input.adc2Channel = analogChannel - SOC_ADC_MAX_CHANNEL_NUM;
+    adc2_config_channel_atten(static_cast<adc2_channel_t>(input.adc2Channel), ADC_ATTEN_DB_12);
+  }
   const gpio_num_t gpio = static_cast<gpio_num_t>(pin);
   // GPIO34-39 are input-only pads without internal pull resistors.
   if (pin < 34 && rtc_gpio_is_valid_gpio(gpio)) {
@@ -45,15 +35,21 @@ PiezoSensor::Input PiezoSensor::configureInput(const PiezoSensorConfig& config,
   return input;
 }
 
-int PiezoSensor::readInput(const Input& input, int pin) {
+int PiezoSensor::readInput(const Input& input) {
   if (input.adc1Channel >= 0) {
     return adc1_get_raw(static_cast<adc1_channel_t>(input.adc1Channel));
   }
-  return analogRead(pin);
+  // -1 (Wi-Fi owns ADC2, or no ADC pin) leaves the channel unqualified, so it
+  // reports no hits and shows raw -1 in the status.
+  int raw = -1;
+  if (input.adc2Channel < 0 ||
+      adc2_get_raw(static_cast<adc2_channel_t>(input.adc2Channel), ADC_WIDTH_BIT_12, &raw) != ESP_OK) {
+    return -1;
+  }
+  return raw;
 }
 
 void PiezoSensor::begin(const PiezoSensorConfig& config, bool enabled, uint32_t now) {
-  analogReadResolution(12);
   adc1_config_width(ADC_WIDTH_BIT_12);
   left_ = configureInput(config, PIEZO_CHANNEL_LEFT, config.leftPin);
   right_ = configureInput(config, PIEZO_CHANNEL_RIGHT, config.rightPin);
@@ -68,7 +64,7 @@ void PiezoSensor::begin(const PiezoSensorConfig& config, bool enabled, uint32_t 
     BB_DEBUG_SERIAL.println("[PIEZO AO] disabled: no enabled channel has a valid pin");
     return;
   }
-  BB_DEBUG_SERIAL.printf("[PIEZO AO] ADC threshold mode mask=%u left=%d right=%d front=%d pulldown=%u/%u/%u threshold=%d rearm_raw=%d capture_window_ms=%lu cooldown_ms=%lu debug_period_ms=%lu initial_raw=%d left_raw=%d right_raw=%d front_raw=%d do_pin=%d do=%d\n",
+  BB_DEBUG_SERIAL.printf("[PIEZO AO] ADC threshold mode mask=%u left=%d right=%d front=%d pulldown=%u/%u/%u threshold=%d rearm_raw=%d front_threshold=%d front_rearm_raw=%d capture_window_ms=%lu cooldown_ms=%lu debug_period_ms=%lu initial_raw=%d left_raw=%d right_raw=%d front_raw=%d do_pin=%d do=%d\n",
                          config.channelEnableMask,
                          config.leftPin,
                          config.rightPin,
@@ -78,6 +74,8 @@ void PiezoSensor::begin(const PiezoSensorConfig& config, bool enabled, uint32_t 
                          front_.pulldown ? 1U : 0U,
                          config.thresholdRaw,
                          config.rearmRaw,
+                         config.frontThresholdRaw,
+                         config.frontRearmRaw,
                          (unsigned long)config.captureWindowMs,
                          (unsigned long)config.hitCooldownMs,
                          (unsigned long)config.debugPeriodMs,
@@ -128,7 +126,7 @@ bool PiezoSensor::poll(uint32_t now, PiezoHitCandidate& candidate) {
                            events.sample.left,
                            events.sample.right,
                            events.sample.front,
-                           core_.config().thresholdRaw,
+                           events.sample.thresholdRaw,
                            (unsigned long)now,
                            readDebugDoLevel());
   }
@@ -162,13 +160,13 @@ PiezoSample PiezoSensor::readSample() const {
   if (!core_.enabled() || !core_.available()) return sample;
   const PiezoSensorConfig& config = core_.config();
   if (core_.channelEnabled(PIEZO_CHANNEL_LEFT) && config.leftPin >= 0) {
-    sample.left = readInput(left_, config.leftPin);
+    sample.left = readInput(left_);
   }
   if (core_.channelEnabled(PIEZO_CHANNEL_RIGHT) && config.rightPin >= 0) {
-    sample.right = readInput(right_, config.rightPin);
+    sample.right = readInput(right_);
   }
   if (core_.channelEnabled(PIEZO_CHANNEL_FRONT) && config.frontPin >= 0) {
-    sample.front = readInput(front_, config.frontPin);
+    sample.front = readInput(front_);
   }
   return sample;
 }

@@ -54,7 +54,7 @@ def test_per_robot_27_column_serpentine_layout_and_nvs() -> None:
     assert "2 * groupCount_ - 1 + group1Based" in SOURCE
     assert 'getUChar("bar_groups", hit.hpBarGroupCount)' in RUNTIME
     assert 'putUChar("bar_groups", hit.hpBarGroupCount)' in RUNTIME
-    assert '"hp_bar_group_count": env_int(env, prefixed_tuning_keys("HP_BAR_GROUP_COUNT"), 28)' in PROVISION
+    assert '"hp_bar_group_count": env_int(env, prefixed_tuning_keys("HP_BAR_GROUP_COUNT"), 7)' in PROVISION
     assert "barDisplay.setGroupCount(runtimeConfig.hit.hpBarGroupCount);" in FRAMED
     groups_by_hp = [int(hp * 27 / 14 + 0.5) for hp in range(14, -1, -1)]
     assert groups_by_hp[:2] == [27, 25]

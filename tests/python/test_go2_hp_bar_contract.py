@@ -547,13 +547,14 @@ def assert_local_hit_state_contract(firmware_dir: str, env_prefix: str) -> None:
     assert "hp_remaining" not in runtime_source
     assert "last_hit_sequence" not in runtime_source
 
-    assert "#define BATTLEBANG_MAX_HITS 14" in build_config
+    max_hits = 7 if firmware_dir == "go2_full" else 14
+    assert f"#define BATTLEBANG_MAX_HITS {max_hits}" in build_config
     assert "#define BATTLEBANG_HIT_FLASH_MS 900" in build_config
     assert "static_assert(MAX_HITS >= 1 && MAX_HITS <= 1000" in build_config
     assert "static_assert(HIT_FLASH_MS <= 60000UL" in build_config
     expected_mqtt_buffer = 3072 if firmware_dir == "go2_full" else 2048
     assert f"static constexpr uint16_t MQTT_BUFFER_SIZE = {expected_mqtt_buffer};" in build_config
-    assert f"{env_prefix}_MAX_HITS=14" in env_example
+    assert f"{env_prefix}_MAX_HITS={max_hits}" in env_example
     assert f"{env_prefix}_HIT_FLASH_MS=900" in env_example
     assert '"max_hits": env_int' in provision_script
     assert '"hit_flash_ms": env_int' in provision_script
@@ -901,7 +902,10 @@ def test_go2_host_provisioning_scripts_generate_standard_runtime_json_without_re
     assert go2_nixo["hit"]["piezo_ao_rearm_raw"] == 1800
     assert go2_nixo["hit"]["led_brightness"] == 120
     assert go2_nixo["hit"]["ring_brightness"] == 80
-    assert go2_nixo["hit"]["max_hits"] == 14
+    assert go2_nixo["hit"]["max_hits"] == 7
+    assert go2_nixo["hit"]["piezo_channel_enable_mask"] == 7
+    assert go2_nixo["hit"]["hp_bar_group_count"] == 7
+    assert go2_nixo["hit"]["hp_bar_color_order"] == 1
     assert go2_nixo["hit"]["hit_flash_ms"] == 900
     assert go2_nixo["blaster"]["id"] == "nixo_go2_03"
     assert go2_nixo["blaster"]["command_topic_prefix"] == "battlebang/nixo"
@@ -938,8 +942,8 @@ def test_go2_host_provisioning_scripts_generate_standard_runtime_json_without_re
 def test_go2_piezo_threshold_defaults_match_btb782_three_channel_script() -> None:
     for firmware, _bar_cpp, build_config, robots_json in HP_BAR_FIRMWARES:
         defaults = json.loads(robots_json.read_text())["defaults"]
-        # Go2 Full uses pull-down capable ADC1 pins; its front channel has no free pin.
-        left, right, front = (32, 33, -1) if firmware == "go2_full" else (34, 35, 32)
+        # Go2 Full has the neck/head piezo on GPIO25 as its front channel.
+        left, right, front = (32, 33, 25) if firmware == "go2_full" else (34, 35, 32)
         assert defaults["piezo_left_pin"] == left, firmware
         assert defaults["piezo_right_pin"] == right, firmware
         assert defaults["piezo_front_pin"] == front, firmware
@@ -985,7 +989,7 @@ def test_go2_nixo_build_config_locks_bar_and_ring_shapes() -> None:
     assert "#define BATTLEBANG_RING_LED_BRIGHTNESS 80" in source, firmware
     assert "#define BATTLEBANG_BLASTER_FIRE_DEFAULT_DURATION_MS 3000" in source, firmware
     assert "#define BATTLEBANG_BLASTER_FIRE_COOLDOWN_MS 0" in source, firmware
-    assert "#define BATTLEBANG_HP_BAR_GROUP_COUNT 28" in source, firmware
+    assert "#define BATTLEBANG_HP_BAR_GROUP_COUNT 7" in source, firmware
     assert "#define BATTLEBANG_HP_BAR_MAX_GROUP_COUNT 29" in source, firmware
     assert "#define BATTLEBANG_HP_BAR_LEDS_PER_GROUP 3" in source, firmware
     assert "HP bar LED count must match grouped bar layout" in source, firmware

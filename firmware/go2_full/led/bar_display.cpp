@@ -352,7 +352,7 @@ void BarDisplay::renderHpBar(float fillRatio, const CRGB& healthyColor, const CR
 void BarDisplay::setHpBarGroup(int group1Based, const CRGB& color) {
   if (group1Based < 1 || group1Based > groupCount_) return;
 
-  // Serpentine rows: 28-column default -> 1/56/57, 28/29/84;
+  // Serpentine rows: 7-column default -> 1/14/15, 7/8/21; 28-column bar -> 1/56/57, 28/29/84;
   // 29-column bar -> 1/58/59, 29/30/87.
   // go2_06 observed 27-column wiring -> 1/54/55, 27/28/81.
   int row1Index = group1Based - 1;

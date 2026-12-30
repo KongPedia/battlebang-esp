@@ -134,6 +134,9 @@ def append_profile_defines(defines: list[tuple[str, str]], profile: dict) -> Non
         "ring_led_brightness": "BATTLEBANG_BUILD_RING_LED_BRIGHTNESS",
         "t1_do_pin": "BATTLEBANG_BUILD_T1_DO_PIN",
         "t2_do_pin": "BATTLEBANG_BUILD_T2_DO_PIN",
+        "hp_bar_group_count": "BATTLEBANG_HP_BAR_GROUP_COUNT",
+        "hp_bar_color_order": "BATTLEBANG_HP_BAR_COLOR_ORDER",
+        "max_hits": "BATTLEBANG_BUILD_MAX_HITS",
         "piezo_ao_pin": "BATTLEBANG_BUILD_LEFT_PIEZO_AO_PIN",
         "piezo_left_pin": "BATTLEBANG_BUILD_LEFT_PIEZO_AO_PIN",
         "piezo_right_pin": "BATTLEBANG_BUILD_RIGHT_PIEZO_AO_PIN",
@@ -141,6 +144,8 @@ def append_profile_defines(defines: list[tuple[str, str]], profile: dict) -> Non
         "piezo_channel_enable_mask": "BATTLEBANG_BUILD_PIEZO_CHANNEL_ENABLE_MASK",
         "piezo_ao_threshold_raw": "BATTLEBANG_BUILD_PIEZO_AO_THRESHOLD_RAW",
         "piezo_ao_rearm_raw": "BATTLEBANG_BUILD_PIEZO_AO_REARM_RAW",
+        "piezo_front_threshold_raw": "BATTLEBANG_PIEZO_FRONT_THRESHOLD_RAW",
+        "piezo_front_rearm_raw": "BATTLEBANG_PIEZO_FRONT_REARM_RAW",
         "piezo_ao_capture_window_ms": "BATTLEBANG_BUILD_PIEZO_AO_CAPTURE_WINDOW_MS",
         "piezo_ao_debug_period_ms": "BATTLEBANG_BUILD_PIEZO_AO_DEBUG_PERIOD_MS",
         "blaster_relay1_pin": "BATTLEBANG_BUILD_BLASTER_RELAY1_PIN",
@@ -250,6 +255,8 @@ print(
     f"piezo_front={profile.get('piezo_front_pin', 'default')} "
     f"ao_threshold={profile.get('piezo_ao_threshold_raw', 'default')} "
     f"ao_rearm={profile.get('piezo_ao_rearm_raw', 'default')} "
+    f"front_threshold={profile.get('piezo_front_threshold_raw', 'default')} "
+    f"front_rearm={profile.get('piezo_front_rearm_raw', 'default')} "
     f"offline_queue={profile.get('offline_hit_queue_capacity', 'default')} "
     f"led_pin={profile.get('led_pin', 'default')} "
     f"num_leds={profile.get('num_leds', 'default')} "

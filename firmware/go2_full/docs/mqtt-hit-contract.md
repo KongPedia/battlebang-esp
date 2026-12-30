@@ -24,16 +24,16 @@ bar, and publish `hit_event`. A representative identity fragment is:
   "event": "hit_event",
   "robot_id": "go2_05",
   "accepted": true,
-  "hp_remaining": 11,
-  "max_hits": 14,
+  "hp_remaining": 4,
+  "max_hits": 7,
   "down": false,
   "firmware": "go2_full",
   "firmware_role": "integrated_hit_led_nixo",
   "metadata": {
     "decision_owner": "esp_local",
     "display_owner": "esp_local",
-    "hp_current": 11,
-    "hp_max": 14
+    "hp_current": 4,
+    "hp_max": 7
   }
 }
 ```

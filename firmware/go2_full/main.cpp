@@ -29,7 +29,7 @@ using namespace go2;
 // - Command Center ingests hit_event/status metadata for dashboard/world state.
 // - Blaster fire uses Jetson UART as the default path; MQTT remains a secondary command path.
 //   The original ring LED is reserved for Blaster ready/firing/inhibited state, never HP state.
-// - GPIO27 is the local ADC-enable toggle button, not the former piezo D0 debug input.
+// - GPIO27 is the local ADC on/off toggle button (on from boot), not the former piezo D0 debug input.
 
 BluetoothSerial SerialBT;
 #if BB_GO2_FULL_JETSON_USB_SERIAL
@@ -168,6 +168,8 @@ static PiezoSensorConfig currentPiezoSensorConfig() {
   config.channelEnableMask = runtimeConfig.hit.piezoChannelEnableMask;
   config.thresholdRaw = runtimeConfig.hit.piezoAoThresholdRaw;
   config.rearmRaw = runtimeConfig.hit.piezoAoRearmRaw;
+  config.frontThresholdRaw = PIEZO_FRONT_THRESHOLD_RAW;
+  config.frontRearmRaw = PIEZO_FRONT_REARM_RAW;
   config.captureWindowMs = runtimeConfig.hit.piezoAoCaptureWindowMs;
   config.rearmStableMs = runtimeConfig.hit.piezoAoRearmStableMs;
   config.hitCooldownMs = runtimeConfig.hit.hitCooldownMs;
@@ -257,7 +259,7 @@ static bool applyLocalHit(uint32_t sequence, uint32_t now) {
 
 static void beginPiezoEnableButton() {
   piezoEnableButton.begin(PIEZO_ENABLE_BUTTON_PIN, millis());
-  barDisplay.setPiezoDetectionEnabled(false);
+  barDisplay.setPiezoDetectionEnabled(piezoEnableButton.enabled());
 }
 
 static void pollPiezoEnableButton(uint32_t now) {

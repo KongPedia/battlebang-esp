@@ -5,6 +5,19 @@ namespace {
 
 int safeRaw(int raw) { return raw < 0 ? 0 : raw; }
 
+// Channels have different thresholds, so the stronger one is the one with the
+// larger reading relative to its own threshold, not the larger raw value.
+bool stronger(int raw, int threshold, int otherRaw, int otherThreshold) {
+  return raw >= 0 && (otherRaw < 0 || raw * otherThreshold > otherRaw * threshold);
+}
+
+void useChannel(PiezoSample& sample, int raw, int threshold, int targetId, const char* source) {
+  sample.raw = raw;
+  sample.thresholdRaw = threshold;
+  sample.targetId = targetId;
+  sample.source = source;
+}
+
 }  // namespace
 
 void PiezoSensorCore::begin(const PiezoSensorConfig& config,
@@ -44,6 +57,7 @@ void PiezoSensorCore::resetState(const PiezoSample& sample, uint32_t now) {
   captureActive_ = false;
   captureStartedMs_ = 0;
   capturePeakRaw_ = 0;
+  captureThresholdRaw_ = 0;
   captureTargetId_ = 1;
   captureSource_ = "piezo:none";
   lastCandidateMs_ = 0;
@@ -58,6 +72,7 @@ void PiezoSensorCore::resetState(const PiezoSample& sample, uint32_t now) {
 bool PiezoSensorCore::qualifyChannel(ChannelState& state,
                                      bool enabled,
                                      int raw,
+                                     int rearmRaw,
                                      uint32_t now,
                                      uint8_t channel) {
   if (!enabled || raw < 0) {
@@ -65,7 +80,7 @@ bool PiezoSensorCore::qualifyChannel(ChannelState& state,
     return false;
   }
   if (state.qualified) return false;
-  if (raw > config_.rearmRaw) {
+  if (raw > rearmRaw) {
     state.lowDwellActive = false;
     state.lowDwellStartedMs = 0;
     return false;
@@ -83,23 +98,15 @@ bool PiezoSensorCore::qualifyChannel(ChannelState& state,
 }
 
 void PiezoSensorCore::selectQualifiedPeak(PiezoSample& sample) const {
-  sample.raw = -1;
-  sample.targetId = 1;
-  sample.source = "piezo:none";
+  useChannel(sample, -1, config_.thresholdRaw, 1, "piezo:none");
   if (left_.qualified && sample.left >= 0) {
-    sample.raw = sample.left;
-    sample.targetId = 1;
-    sample.source = "piezo:left";
+    useChannel(sample, sample.left, config_.thresholdRaw, 1, "piezo:left");
   }
-  if (right_.qualified && sample.right > sample.raw) {
-    sample.raw = sample.right;
-    sample.targetId = 2;
-    sample.source = "piezo:right";
+  if (right_.qualified && stronger(sample.right, config_.thresholdRaw, sample.raw, sample.thresholdRaw)) {
+    useChannel(sample, sample.right, config_.thresholdRaw, 2, "piezo:right");
   }
-  if (front_.qualified && sample.front > sample.raw) {
-    sample.raw = sample.front;
-    sample.targetId = 3;
-    sample.source = "piezo:front";
+  if (front_.qualified && stronger(sample.front, config_.frontThresholdRaw, sample.raw, sample.thresholdRaw)) {
+    useChannel(sample, sample.front, config_.frontThresholdRaw, 3, "piezo:front");
   }
 }
 
@@ -127,11 +134,17 @@ void PiezoSensorCore::updateStats(const PiezoSample& sample) {
   ++sampleCount_;
 }
 
-void PiezoSensorCore::rearmWhenQuiet(uint32_t now, int raw) {
+bool PiezoSensorCore::aboveRearm(const PiezoSample& sample) const {
+  return (left_.qualified && sample.left > config_.rearmRaw) ||
+         (right_.qualified && sample.right > config_.rearmRaw) ||
+         (front_.qualified && sample.front > config_.frontRearmRaw);
+}
+
+void PiezoSensorCore::rearmWhenQuiet(uint32_t now, const PiezoSample& sample) {
   if (armed_ || captureActive_) return;
   if (uint32_t(now - lastCandidateMs_) < config_.hitCooldownMs) return;
-  if (raw < 0) return;
-  if (raw > config_.rearmRaw) {
+  if (sample.raw < 0) return;
+  if (aboveRearm(sample)) {
     quietStartedMs_ = 0;
     return;
   }
@@ -151,15 +164,16 @@ bool PiezoSensorCore::processSample(PiezoSample sample,
   lastEvents_ = PiezoProcessingEvents{};
   if (!enabled_ || !available()) return false;
 
-  qualifyChannel(left_, channelEnabled(PIEZO_CHANNEL_LEFT), sample.left, now, PIEZO_CHANNEL_LEFT);
-  qualifyChannel(right_, channelEnabled(PIEZO_CHANNEL_RIGHT), sample.right, now, PIEZO_CHANNEL_RIGHT);
-  qualifyChannel(front_, channelEnabled(PIEZO_CHANNEL_FRONT), sample.front, now, PIEZO_CHANNEL_FRONT);
+  qualifyChannel(left_, channelEnabled(PIEZO_CHANNEL_LEFT), sample.left, config_.rearmRaw, now, PIEZO_CHANNEL_LEFT);
+  qualifyChannel(right_, channelEnabled(PIEZO_CHANNEL_RIGHT), sample.right, config_.rearmRaw, now, PIEZO_CHANNEL_RIGHT);
+  qualifyChannel(front_, channelEnabled(PIEZO_CHANNEL_FRONT), sample.front, config_.frontRearmRaw, now, PIEZO_CHANNEL_FRONT);
   selectQualifiedPeak(sample);
   lastEvents_.sample = sample;
   updateStats(sample);
 
   if (captureActive_) {
-    if (sample.raw > capturePeakRaw_) {
+    if (stronger(sample.raw, sample.thresholdRaw, capturePeakRaw_, captureThresholdRaw_)) {
+      captureThresholdRaw_ = sample.thresholdRaw;
       capturePeakRaw_ = sample.raw;
       captureTargetId_ = sample.targetId;
       captureSource_ = sample.source;
@@ -167,7 +181,7 @@ bool PiezoSensorCore::processSample(PiezoSample sample,
     if (uint32_t(now - captureStartedMs_) >= config_.captureWindowMs) {
       candidate.targetId = captureTargetId_;
       candidate.peakRaw = capturePeakRaw_;
-      candidate.thresholdRaw = config_.thresholdRaw;
+      candidate.thresholdRaw = captureThresholdRaw_;
       candidate.eventTsMs = captureStartedMs_;
       candidate.source = captureSource_;
       captureActive_ = false;
@@ -178,12 +192,13 @@ bool PiezoSensorCore::processSample(PiezoSample sample,
     return false;
   }
 
-  rearmWhenQuiet(now, sample.raw);
-  if (armed_ && sample.raw >= config_.thresholdRaw) {
+  rearmWhenQuiet(now, sample);
+  if (armed_ && sample.raw >= sample.thresholdRaw) {
     armed_ = false;
     captureActive_ = true;
     captureStartedMs_ = now;
     capturePeakRaw_ = sample.raw;
+    captureThresholdRaw_ = sample.thresholdRaw;
     captureTargetId_ = sample.targetId;
     captureSource_ = sample.source;
     quietStartedMs_ = 0;

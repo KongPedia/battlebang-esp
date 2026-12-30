@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 
@@ -10,18 +11,32 @@ RUNTIME_CONFIG = (ROOT / "firmware/go2_full/config/runtime_config.cpp").read_tex
 BUILD_SCRIPT = (ROOT / "scripts/go2_full_config.py").read_text()
 
 
-def test_front_channel_is_retained_but_disabled_by_default() -> None:
-    assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN -1" in BUILD_CONFIG
-    assert "#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x03" in BUILD_CONFIG
+def test_neck_and_both_body_channels_are_on_by_default() -> None:
+    assert "#define BATTLEBANG_FRONT_PIEZO_AO_PIN 25" in BUILD_CONFIG
+    assert "#define BATTLEBANG_PIEZO_CHANNEL_ENABLE_MASK 0x07" in BUILD_CONFIG
     assert "PIEZO_CHANNEL_FRONT = 0x04" in PIEZO_HEADER
+    defaults = json.loads((ROOT / "firmware/go2_full/hardware_profile.json").read_text())["defaults"]
+    expected = {
+        "piezo_channel_enable_mask": 7,
+        "piezo_front_threshold_raw": 900,
+        "piezo_front_rearm_raw": 675,
+        "hp_bar_group_count": 7,
+        "hp_bar_color_order": 1,
+        "max_hits": 7,
+    }
+    assert {key: defaults[key] for key in expected} == expected
+    assert "config.frontThresholdRaw = PIEZO_FRONT_THRESHOLD_RAW;" in MAIN
+    assert "config.frontRearmRaw = PIEZO_FRONT_REARM_RAW;" in MAIN
+    assert RUNTIME_CONFIG.count("hpBarColorOrder > 5) hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;") == 1
+    assert "config.hit.hpBarColorOrder = HP_BAR_COLOR_ORDER;" in RUNTIME_CONFIG
 
 
 def test_channels_must_qualify_independently_before_peak_selection() -> None:
     assert "struct ChannelState" in PIEZO_HEADER
     assert "state.qualified = true;" in PIEZO_SOURCE
     assert "left_.qualified && sample.left >= 0" in PIEZO_SOURCE
-    assert "right_.qualified && sample.right > sample.raw" in PIEZO_SOURCE
-    assert "front_.qualified && sample.front > sample.raw" in PIEZO_SOURCE
+    assert "right_.qualified && stronger(sample.right" in PIEZO_SOURCE
+    assert "front_.qualified && stronger(sample.front" in PIEZO_SOURCE
     assert "channelEnabled(PIEZO_CHANNEL_LEFT)" in PIEZO_SOURCE
     assert "channelEnabled(PIEZO_CHANNEL_FRONT)" in PIEZO_SOURCE
     assert PIEZO_SOURCE.index("qualifyChannel(left_") < PIEZO_SOURCE.index(

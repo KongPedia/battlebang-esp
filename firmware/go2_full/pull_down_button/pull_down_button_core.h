@@ -4,11 +4,12 @@
 
 namespace go2 {
 
-// Volatile physical opt-in: never persist arming across reset or OTA.
+// Volatile on/off toggle: every reset or OTA starts enabled, so a board
+// without a button also works.
 class PullDownButtonCore {
  public:
   void begin(bool pressed, uint32_t now) {
-    enabled_ = false;
+    enabled_ = true;
     rawPressed_ = stablePressed_ = pressed;
     releaseRequired_ = pressed;
     changedAt_ = now;
@@ -34,7 +35,7 @@ class PullDownButtonCore {
   bool pressed() const { return stablePressed_; }
 
  private:
-  bool enabled_ = false;
+  bool enabled_ = true;
   bool rawPressed_ = false;
   bool stablePressed_ = false;
   bool releaseRequired_ = false;

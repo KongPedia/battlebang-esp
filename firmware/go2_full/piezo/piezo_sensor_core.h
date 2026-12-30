@@ -18,6 +18,8 @@ struct PiezoSensorConfig {
   uint8_t channelEnableMask = 0;
   int thresholdRaw = 0;
   int rearmRaw = 0;
+  int frontThresholdRaw = 0;
+  int frontRearmRaw = 0;
   uint32_t captureWindowMs = 0;
   uint32_t rearmStableMs = 0;
   uint32_t hitCooldownMs = 0;
@@ -30,6 +32,7 @@ struct PiezoSample {
   int right = -1;
   int front = -1;
   int targetId = 1;
+  int thresholdRaw = 0;
   const char* source = "piezo:none";
 };
 
@@ -98,12 +101,14 @@ class PiezoSensorCore {
   bool qualifyChannel(ChannelState& state,
                       bool enabled,
                       int raw,
+                      int rearmRaw,
                       uint32_t now,
                       uint8_t channel);
   void selectQualifiedPeak(PiezoSample& sample) const;
   void updateStats(const PiezoSample& sample);
   void resetStats(const PiezoSample& sample);
-  void rearmWhenQuiet(uint32_t now, int raw);
+  bool aboveRearm(const PiezoSample& sample) const;
+  void rearmWhenQuiet(uint32_t now, const PiezoSample& sample);
 
   PiezoSensorConfig config_;
   bool enabled_ = false;
@@ -111,6 +116,7 @@ class PiezoSensorCore {
   bool captureActive_ = false;
   uint32_t captureStartedMs_ = 0;
   int capturePeakRaw_ = 0;
+  int captureThresholdRaw_ = 0;
   int captureTargetId_ = 1;
   const char* captureSource_ = "piezo:none";
   uint32_t lastCandidateMs_ = 0;

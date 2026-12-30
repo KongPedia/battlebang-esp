@@ -5,6 +5,13 @@
 > 이전 `0.3.39-usb-upload`는 02번에서 `loopTask` 스택 오류로 부팅에 실패한 immutable audit 기록입니다.
 > 해당 버전은 사용하지 마세요.
 
+> **머리 피에조:** 머리 피에조를 더한 버전부터 GPIO25가 머리 피에조입니다. 몸통 피에조(GPIO32, GPIO33) 배선은 그대로입니다.
+> 예전 펌웨어를 쓰던 ESP는 저장값(LED 28칸, HP 14, 머리 채널 꺼짐)이 남으므로 app-only 업로드로는 머리 피에조가 켜지지 않습니다.
+> 머리를 달 때는 [이식 절차](../firmware/go2_full/README.md#moving-to-another-robot)대로 한 번 지우고 설치하세요.
+> 2026-11-02 이전의 `go2_nixo` 펌웨어가 든 ESP도 먼저 지우고 설치하세요.
+>
+> **버튼 동작 변경:** 이 버전부터 부팅하면 피격 감지가 켜져 있습니다. GPIO27 버튼을 누르면 꺼지므로 예전처럼 부팅 뒤에 누르지 마세요.
+
 ## 지원 범위
 
 - 이미 provision된 Go2 Full USB 2ch / classic ESP32 / 4 MiB / Arduino `huge_app` 장치만 지원합니다.

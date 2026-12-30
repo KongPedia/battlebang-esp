@@ -9,7 +9,7 @@ MAIN = (ROOT / "firmware/go2_full/main.cpp").read_text()
 BUTTON_ADAPTER = (ROOT / "firmware/go2_full/pull_down_button/pull_down_button.cpp").read_text()
 
 
-def test_switch_is_default_off_debounced_edge_triggered_and_volatile(tmp_path):
+def test_switch_is_default_on_debounced_edge_triggered_and_volatile(tmp_path):
     compiler = shutil.which("g++") or shutil.which("clang++")
     assert compiler, "A native C++ compiler is required"
     source = tmp_path / "switch.cpp"
@@ -18,28 +18,29 @@ def test_switch_is_default_off_debounced_edge_triggered_and_volatile(tmp_path):
 #include "firmware/go2_full/pull_down_button/pull_down_button_core.h"
 int main() {
   go2::PullDownButtonCore sw;
-  assert(!sw.enabled());
   sw.begin(false, 0);
-  assert(!sw.update(true, 10));
-  assert(!sw.update(false, 20)); // contact bounce must not toggle
-  assert(!sw.update(true, 30));
-  assert(!sw.update(true, 79));
-  assert(sw.update(true, 80) && sw.enabled());
-  assert(!sw.update(true, 10000) && sw.enabled()); // held is one press
-  assert(!sw.update(false, 10001));
-  assert(!sw.update(false, 10051));
-  assert(!sw.update(true, 10100));
-  assert(sw.update(true, 10150) && !sw.enabled());
-  sw.begin(true, 20000); // held during boot must never arm
-  assert(!sw.update(true, 25000) && !sw.enabled());
-  assert(!sw.update(false, 25001));
-  assert(!sw.update(false, 25051));
-  assert(!sw.update(true, 25052));
-  assert(sw.update(true, 25102) && sw.enabled());
+  assert(sw.enabled()); // on from boot, also without a button
+  assert(!sw.update(false, 10000) && sw.enabled()); // open pin stays low
+  assert(!sw.update(true, 10010));
+  assert(!sw.update(false, 10020)); // contact bounce must not toggle
+  assert(!sw.update(true, 10030));
+  assert(!sw.update(true, 10079));
+  assert(sw.update(true, 10080) && !sw.enabled());
+  assert(!sw.update(true, 20000) && !sw.enabled()); // held is one press
+  assert(!sw.update(false, 20001));
+  assert(!sw.update(false, 20051));
+  assert(!sw.update(true, 20100));
+  assert(sw.update(true, 20150) && sw.enabled());
+  sw.begin(true, 30000); // held during boot must not toggle
+  assert(!sw.update(true, 35000) && sw.enabled());
+  assert(!sw.update(false, 35001));
+  assert(!sw.update(false, 35051));
+  assert(!sw.update(true, 35052));
+  assert(sw.update(true, 35102) && !sw.enabled());
   sw.begin(false, 0xfffffff0u);
-  assert(!sw.enabled()); // reset does not persist ON
+  assert(sw.enabled()); // reset does not persist OFF
   assert(!sw.update(true, 0xfffffff1u));
-  assert(sw.update(true, 0x23u) && sw.enabled()); // millis wrap
+  assert(sw.update(true, 0x23u) && !sw.enabled()); // millis wrap
 }
 """)
     binary = tmp_path / "switch"
